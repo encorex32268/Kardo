@@ -1,5 +1,9 @@
 schema: spec-driven
 
+context: |
+  All OpenSpec artifacts (proposal, specs, design, tasks) MUST be written in Traditional Chinese (繁體中文).
+  Preserve OpenSpec structural keywords and headings (e.g., `## Purpose`, `## ADDED Requirements`, `### Requirement:`, `#### Scenario:`, `SHALL`/`MUST`, `- **WHEN**`, `- **THEN**`) as well as technical/code identifiers, module names, and file paths.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
