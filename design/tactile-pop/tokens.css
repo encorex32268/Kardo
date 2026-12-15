@@ -1,0 +1,529 @@
+/* ==========================================================================
+   Kardo Design System — Tactile Neo-Pop (新普普實體卡匣)
+   Three-Layer Token Architecture: Primitive -> Semantic -> Component
+   Source: design/style-3-tactile-pop.html
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. PRIMITIVE TOKENS (Raw Values)
+     ------------------------------------------------------------------------ */
+
+  /* Colors — Neutrals & Surfaces */
+  --tp-cream-100: #F6F0DF;
+  --tp-cream-50: #FFFDF7;
+  --tp-white: #FFFFFF;
+  --tp-zinc-100: #F4F4F5;
+  --tp-zinc-200: #E4E4E7;
+  --tp-zinc-400: #A1A1AA;
+  --tp-zinc-600: #52525B;
+  --tp-zinc-900: #18181B;
+
+  /* Colors — Candy-Pop Accents & Soft Tints */
+  --tp-yellow-400: #FFD43B;
+  --tp-yellow-100: #FEF9C3;
+  --tp-peach-300: #FDBA74;
+  --tp-coral-300: #FDA4AF;
+  --tp-coral-100: #FFE4E6;
+  --tp-pink-300: #F9A8D4;
+  --tp-lilac-300: #D8B4FE;
+  --tp-lilac-100: #F3E8FF;
+  --tp-sky-300: #93C5FD;
+  --tp-sky-100: #DBEAFE;
+  --tp-aqua-300: #67E8F9;
+  --tp-mint-300: #6EE7B7;
+  --tp-mint-100: #D1FAE5;
+  --tp-lime-300: #BEF264;
+  --tp-cloud-200: #E2E8F0;
+
+  /* Colors — Homescreen Wallpaper Accent */
+  --tp-indigo-200: #C7D2FE;
+  --tp-indigo-400: #818CF8;
+
+  /* Typography */
+  --tp-font-sans: 'Outfit', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --tp-font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --tp-text-2xs: 9px;
+  --tp-text-xs: 10px;
+  --tp-text-sm: 11px;
+  --tp-text-md: 12px;
+  --tp-text-base: 13px;
+  --tp-text-lg: 14px;
+  --tp-text-xl: 15px;
+  --tp-text-2xl: 18px;
+  --tp-text-3xl: 21px;
+  --tp-text-4xl: 22px;
+  --tp-text-5xl: 28px;
+  --tp-text-display: 44px;
+
+  --tp-weight-medium: 500;
+  --tp-weight-semibold: 600;
+  --tp-weight-bold: 700;
+  --tp-weight-extrabold: 800;
+  --tp-weight-black: 900;
+
+  /* Spacing */
+  --tp-space-0-5: 2px;
+  --tp-space-1: 4px;
+  --tp-space-1-5: 6px;
+  --tp-space-2: 8px;
+  --tp-space-2-5: 10px;
+  --tp-space-2-75: 11px;
+  --tp-space-3: 12px;
+  --tp-space-3-5: 14px;
+  --tp-space-3-75: 15px;
+  --tp-space-4: 16px;
+  --tp-space-4-5: 18px;
+  --tp-space-5: 20px;
+  --tp-space-6: 24px;
+  --tp-space-7: 28px;
+  --tp-space-8: 32px;
+  --tp-space-12: 48px;
+
+  /* Radii */
+  --tp-radius-xs: 8px;
+  --tp-radius-sm: 10px;
+  --tp-radius-md: 12px;
+  --tp-radius-squircle: 14px;
+  --tp-radius-lg: 16px;
+  --tp-radius-xl: 20px;
+  --tp-radius-widget: 22px;
+  --tp-radius-device: 38px;
+  --tp-radius-pill: 999px;
+
+  /* Border Widths */
+  --tp-border-thin: 1.5px;
+  --tp-border-default: 2px;
+  --tp-border-heavy: 3px;
+  --tp-border-frame: 6px;
+
+  /* Hard-Offset Shadows (Zero Blur) */
+  --tp-shadow-none: none;
+  --tp-shadow-xs: 1.5px 1.5px 0 var(--tp-zinc-900);
+  --tp-shadow-sm: 2px 2px 0 var(--tp-zinc-900);
+  --tp-shadow-hover: 3px 3px 0 var(--tp-zinc-900);
+  --tp-shadow-md: 4px 4px 0 var(--tp-zinc-900);
+  --tp-shadow-lg: 7px 7px 0 var(--tp-zinc-900);
+
+  /* Motion */
+  --tp-duration-fast: 0.1s;
+  --tp-ease-default: ease;
+
+  /* ------------------------------------------------------------------------
+     2. SEMANTIC TOKENS (Purpose Aliases)
+     ------------------------------------------------------------------------ */
+
+  /* Surfaces */
+  --bg-page: var(--tp-cream-100);
+  --surface-canvas: var(--tp-cream-50);
+  --surface-elevated: var(--tp-white);
+  --surface-muted: var(--tp-zinc-100);
+  --surface-disabled: var(--tp-zinc-200);
+  --surface-focus: var(--tp-yellow-100);
+  --surface-editing: var(--tp-yellow-100);
+  --surface-barcode: var(--tp-white);
+  --surface-homescreen: var(--tp-indigo-200);
+  --surface-homescreen-dot: var(--tp-indigo-400);
+
+  /* Text */
+  --text-primary: var(--tp-zinc-900);
+  --text-secondary: var(--tp-zinc-600);
+  --text-muted: var(--tp-zinc-400);
+
+  /* Accents */
+  --accent-primary: var(--tp-yellow-400);
+  --accent-primary-tint: var(--tp-yellow-100);
+  --accent-success: var(--tp-mint-300);
+  --accent-success-tint: var(--tp-mint-100);
+  --accent-info: var(--tp-sky-300);
+  --accent-info-tint: var(--tp-sky-100);
+  --accent-danger: var(--tp-coral-300);
+  --accent-danger-tint: var(--tp-coral-100);
+  --accent-preview: var(--tp-lilac-300);
+  --accent-preview-tint: var(--tp-lilac-100);
+
+  /* User-Selectable Card Tones (10 High-Contrast Palette) */
+  --tone-yellow: var(--tp-yellow-400);
+  --tone-peach: var(--tp-peach-300);
+  --tone-coral: var(--tp-coral-300);
+  --tone-pink: var(--tp-pink-300);
+  --tone-lilac: var(--tp-lilac-300);
+  --tone-sky: var(--tp-sky-300);
+  --tone-aqua: var(--tp-aqua-300);
+  --tone-mint: var(--tp-mint-300);
+  --tone-lime: var(--tp-lime-300);
+  --tone-cloud: var(--tp-cloud-200);
+
+  /* Borders */
+  --border-default: var(--tp-border-default) solid var(--tp-zinc-900);
+  --border-subtle: var(--tp-border-thin) solid var(--tp-zinc-900);
+  --border-dashed: var(--tp-border-default) dashed var(--tp-zinc-900);
+  --border-disabled: var(--tp-border-default) solid var(--tp-zinc-400);
+  --border-frame: var(--tp-border-frame) solid var(--tp-zinc-900);
+
+  /* Elevations */
+  --elevation-chip: var(--tp-shadow-xs);
+  --elevation-control: var(--tp-shadow-sm);
+  --elevation-hover: var(--tp-shadow-hover);
+  --elevation-card: var(--tp-shadow-md);
+  --elevation-device: var(--tp-shadow-lg);
+
+  /* ------------------------------------------------------------------------
+     3. COMPONENT TOKENS
+     ------------------------------------------------------------------------ */
+
+  /* Button */
+  --btn-radius: var(--tp-radius-md);
+  --btn-border: var(--border-default);
+  --btn-shadow: var(--elevation-control);
+  --btn-shadow-hover: var(--elevation-hover);
+  --btn-shadow-active: var(--tp-shadow-none);
+  --btn-primary-bg: var(--accent-primary);
+  --btn-secondary-bg: var(--surface-elevated);
+  --btn-success-bg: var(--accent-success);
+  --btn-danger-bg: var(--accent-danger);
+  --btn-info-bg: var(--accent-info);
+  --btn-preview-bg: var(--accent-preview);
+  --btn-dashed-bg: var(--surface-muted);
+  --btn-disabled-bg: var(--surface-disabled);
+  --btn-disabled-text: var(--text-muted);
+  --btn-disabled-border: var(--border-disabled);
+
+  /* FAB */
+  --fab-size: 54px;
+  --fab-radius: var(--tp-radius-lg);
+  --fab-bg: var(--accent-primary);
+  --fab-shadow: var(--elevation-card);
+  --fab-shadow-active: var(--elevation-control);
+
+  /* Input */
+  --input-bg: var(--surface-canvas);
+  --input-bg-focus: var(--surface-focus);
+  --input-bg-error: var(--accent-danger-tint);
+  --input-border: var(--border-subtle);
+  --input-radius: var(--tp-radius-sm);
+  --input-padding: 9px 11px;
+
+  /* Keytag Slot */
+  --slot-size: 48px;
+  --slot-size-compact: 38px;
+  --slot-radius: var(--tp-radius-squircle);
+  --slot-radius-compact: 11px;
+  --slot-bg: var(--surface-elevated);
+  --slot-border: var(--border-default);
+  --slot-shadow: var(--elevation-control);
+
+  /* Cards & Containers */
+  --widget-bg: var(--surface-canvas);
+  --widget-border: var(--border-default);
+  --widget-shadow: var(--elevation-card);
+  --widget-radius: var(--tp-radius-widget);
+
+  --card-radius: var(--tp-radius-lg);
+  --card-border: var(--border-default);
+  --card-shadow: var(--elevation-control);
+
+  /* Chips & Checkboxes */
+  --chip-radius: var(--tp-radius-pill);
+  --chip-border: var(--border-subtle);
+  --chip-shadow: var(--elevation-chip);
+  --check-size: 26px;
+  --check-radius: var(--tp-radius-xs);
+}
+
+/* ==========================================================================
+   REUSABLE TACTILE COMPONENT CLASSES
+   ========================================================================== */
+
+.tp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tp-space-1-5);
+  font-family: var(--tp-font-sans);
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-extrabold);
+  line-height: 1.1;
+  color: var(--text-primary);
+  background: var(--btn-secondary-bg);
+  border: var(--btn-border);
+  border-radius: var(--btn-radius);
+  box-shadow: var(--btn-shadow);
+  padding: 10px 15px;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  transition: transform var(--tp-duration-fast) var(--tp-ease-default),
+              box-shadow var(--tp-duration-fast) var(--tp-ease-default),
+              background-color var(--tp-duration-fast) var(--tp-ease-default);
+}
+
+.tp-btn:hover:not(:disabled):not(.is-disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--btn-shadow-hover);
+}
+
+.tp-btn:active:not(:disabled):not(.is-disabled),
+.tp-btn.is-active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--btn-shadow-active);
+}
+
+.tp-btn:disabled,
+.tp-btn.is-disabled {
+  background: var(--btn-disabled-bg);
+  color: var(--btn-disabled-text);
+  border: var(--btn-disabled-border);
+  box-shadow: var(--tp-shadow-none);
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Button Variants */
+.tp-btn--primary { background: var(--btn-primary-bg); }
+.tp-btn--secondary { background: var(--btn-secondary-bg); }
+.tp-btn--success { background: var(--btn-success-bg); }
+.tp-btn--danger { background: var(--btn-danger-bg); }
+.tp-btn--info { background: var(--btn-info-bg); }
+.tp-btn--preview { background: var(--btn-preview-bg); }
+
+.tp-btn--dashed {
+  background: var(--btn-dashed-bg);
+  border: var(--border-dashed);
+  box-shadow: var(--tp-shadow-none);
+}
+.tp-btn--dashed:hover:not(:disabled) {
+  background: var(--surface-elevated);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--btn-shadow);
+}
+
+.tp-btn--pill {
+  border-radius: var(--tp-radius-pill);
+  background: var(--surface-canvas);
+  padding: 6px 14px;
+  font-weight: var(--tp-weight-bold);
+}
+.tp-btn--pill.is-selected {
+  background: var(--accent-primary);
+}
+
+/* Button Sizes */
+.tp-btn--sm {
+  font-size: var(--tp-text-md);
+  padding: 6px 11px;
+  border-radius: var(--tp-radius-sm);
+}
+.tp-btn--lg {
+  font-size: var(--tp-text-lg);
+  padding: 13px 20px;
+  border-radius: var(--tp-radius-squircle);
+}
+
+/* FAB */
+.tp-fab {
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: var(--fab-radius);
+  background: var(--fab-bg);
+  color: var(--text-primary);
+  border: var(--border-default);
+  box-shadow: var(--fab-shadow);
+  font-family: var(--tp-font-sans);
+  font-size: var(--tp-text-5xl);
+  font-weight: var(--tp-weight-extrabold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--tp-duration-fast) var(--tp-ease-default),
+              box-shadow var(--tp-duration-fast) var(--tp-ease-default);
+}
+.tp-fab:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--tp-zinc-900);
+}
+.tp-fab:active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--fab-shadow-active);
+}
+
+/* Input */
+.tp-input {
+  width: 100%;
+  font-family: var(--tp-font-sans);
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-bold);
+  padding: var(--input-padding);
+  border-radius: var(--input-radius);
+  border: var(--input-border);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  outline: none;
+  transition: background-color var(--tp-duration-fast) var(--tp-ease-default),
+              box-shadow var(--tp-duration-fast) var(--tp-ease-default);
+}
+.tp-input::placeholder {
+  color: var(--text-muted);
+  font-weight: var(--tp-weight-medium);
+}
+.tp-input:focus,
+.tp-input.is-focus {
+  background: var(--input-bg-focus);
+  border: var(--border-default);
+  box-shadow: var(--elevation-control);
+}
+.tp-input.is-error {
+  background: var(--input-bg-error);
+  border: var(--border-default);
+}
+.tp-input:disabled {
+  background: var(--surface-disabled);
+  color: var(--text-muted);
+  border: var(--border-disabled);
+  cursor: not-allowed;
+}
+.tp-input--mono {
+  font-family: var(--tp-font-mono);
+  font-size: var(--tp-text-md);
+}
+
+/* Chips */
+.tp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--tp-font-sans);
+  font-size: var(--tp-text-sm);
+  font-weight: var(--tp-weight-extrabold);
+  color: var(--text-primary);
+  background: var(--accent-success);
+  border: var(--chip-border);
+  border-radius: var(--chip-radius);
+  box-shadow: var(--chip-shadow);
+  padding: 3px 10px;
+}
+.tp-chip--mono {
+  font-family: var(--tp-font-mono);
+  font-size: var(--tp-text-xs);
+  background: var(--surface-canvas);
+  box-shadow: none;
+  padding: 2px 8px;
+}
+
+/* Checkbox */
+.tp-check {
+  width: var(--check-size);
+  height: var(--check-size);
+  border-radius: var(--check-radius);
+  border: var(--border-default);
+  background: var(--surface-elevated);
+  color: transparent;
+  font-weight: var(--tp-weight-black);
+  font-size: var(--tp-text-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--tp-duration-fast) var(--tp-ease-default),
+              transform var(--tp-duration-fast) var(--tp-ease-default);
+}
+.tp-check:active {
+  transform: scale(0.92);
+}
+.tp-check.is-checked {
+  background: var(--accent-success);
+  color: var(--text-primary);
+}
+
+/* Keytag Slot */
+.tp-slot {
+  width: var(--slot-size);
+  height: var(--slot-size);
+  border-radius: var(--slot-radius);
+  background: var(--slot-bg);
+  color: var(--text-primary);
+  border: var(--slot-border);
+  box-shadow: var(--slot-shadow);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform var(--tp-duration-fast) var(--tp-ease-default),
+              box-shadow var(--tp-duration-fast) var(--tp-ease-default);
+}
+.tp-slot:active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--tp-shadow-none);
+}
+.tp-slot.is-active {
+  background: var(--accent-primary);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--elevation-hover);
+}
+.tp-slot[data-tone="yellow"].is-active { background: var(--tone-yellow); }
+.tp-slot[data-tone="peach"].is-active { background: var(--tone-peach); }
+.tp-slot[data-tone="coral"].is-active { background: var(--tone-coral); }
+.tp-slot[data-tone="pink"].is-active { background: var(--tone-pink); }
+.tp-slot[data-tone="lilac"].is-active { background: var(--tone-lilac); }
+.tp-slot[data-tone="sky"].is-active { background: var(--tone-sky); }
+.tp-slot[data-tone="aqua"].is-active { background: var(--tone-aqua); }
+.tp-slot[data-tone="mint"].is-active { background: var(--tone-mint); }
+.tp-slot[data-tone="lime"].is-active { background: var(--tone-lime); }
+.tp-slot[data-tone="cloud"].is-active { background: var(--tone-cloud); }
+.tp-slot.is-add {
+  background: var(--surface-muted);
+  border: var(--border-dashed);
+  box-shadow: var(--tp-shadow-none);
+}
+.tp-slot.is-compact {
+  width: var(--slot-size-compact);
+  height: var(--slot-size-compact);
+  border-radius: var(--slot-radius-compact);
+}
+
+/* Color Picker (10-Color Grid) */
+.tp-color-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--tp-space-2);
+}
+
+.tp-color-swatch {
+  height: 32px;
+  border-radius: var(--tp-radius-xs);
+  border: var(--border-subtle);
+  background: var(--tone-yellow);
+  color: transparent;
+  font-family: var(--tp-font-sans);
+  font-size: var(--tp-text-base);
+  font-weight: var(--tp-weight-black);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--tp-duration-fast) var(--tp-ease-default),
+              box-shadow var(--tp-duration-fast) var(--tp-ease-default);
+}
+
+.tp-color-swatch:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--elevation-control);
+}
+
+.tp-color-swatch:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--tp-shadow-none);
+}
+
+.tp-color-swatch.is-selected {
+  border: var(--border-default);
+  color: var(--text-primary);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--elevation-control);
+}

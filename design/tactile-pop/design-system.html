@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tactile Neo-Pop — Kardo Design System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Outfit:wght@600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./tokens.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--tp-font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: var(--tp-space-6) var(--tp-space-7) 72px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    /* Top Nav */
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--tp-space-3);
+      margin-bottom: var(--tp-space-4);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--tp-space-2);
+    }
+
+    /* Sticky Anchor Bar */
+    .sticky-toc {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      background: var(--surface-canvas);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-pill);
+      padding: 8px 12px;
+      margin-bottom: var(--tp-space-6);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sticky-toc::-webkit-scrollbar { display: none; }
+
+    .toc-link {
+      text-decoration: none;
+      font-size: var(--tp-text-md);
+      font-weight: var(--tp-weight-bold);
+      color: var(--text-primary);
+      background: var(--surface-elevated);
+      border: var(--border-subtle);
+      border-radius: var(--tp-radius-pill);
+      padding: 5px 12px;
+      white-space: nowrap;
+      transition: transform var(--tp-duration-fast) var(--tp-ease-default),
+                  background-color var(--tp-duration-fast) var(--tp-ease-default);
+    }
+    .toc-link:hover {
+      background: var(--accent-primary);
+      transform: translate(-1px, -1px);
+    }
+
+    /* Hero Header */
+    .hero-card {
+      background: var(--surface-canvas);
+      border: var(--border-default);
+      box-shadow: var(--elevation-card);
+      border-radius: var(--tp-radius-xl);
+      padding: var(--tp-space-6);
+      margin-bottom: var(--tp-space-6);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--tp-space-5);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--tp-text-sm);
+      font-weight: var(--tp-weight-extrabold);
+      background: var(--accent-primary);
+      border: var(--border-subtle);
+      box-shadow: var(--elevation-chip);
+      border-radius: var(--tp-radius-pill);
+      padding: 4px 12px;
+      margin-bottom: var(--tp-space-2-5);
+    }
+
+    .hero-title {
+      font-size: 30px;
+      font-weight: var(--tp-weight-black);
+      letter-spacing: var(--tp-letter-tight, -0.02em);
+      line-height: 1.15;
+      margin-bottom: var(--tp-space-2);
+    }
+
+    .hero-desc {
+      font-size: var(--tp-text-lg);
+      font-weight: var(--tp-weight-medium);
+      color: var(--text-secondary);
+      max-width: 680px;
+      line-height: 1.55;
+    }
+
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--tp-space-3);
+    }
+
+    .quick-palette {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--tp-radius-sm);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      cursor: pointer;
+      transition: transform var(--tp-duration-fast) var(--tp-ease-default);
+    }
+    .quick-swatch:hover { transform: translate(-1px, -1px); }
+    .quick-swatch:active { transform: translate(2px, 2px); box-shadow: none; }
+
+    .hero-stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-sm);
+      font-weight: var(--tp-weight-bold);
+      background: var(--surface-elevated);
+      border: var(--border-subtle);
+      border-radius: var(--tp-radius-sm);
+      padding: 5px 10px;
+    }
+
+    /* Section Block */
+    .ds-section {
+      background: var(--surface-canvas);
+      border: var(--border-default);
+      box-shadow: var(--elevation-card);
+      border-radius: var(--tp-radius-xl);
+      padding: var(--tp-space-6);
+      margin-bottom: var(--tp-space-6);
+      scroll-margin-top: 74px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--tp-space-2);
+      padding-bottom: var(--tp-space-3-5);
+      margin-bottom: var(--tp-space-5);
+      border-bottom: var(--border-default);
+    }
+
+    .section-head h2 {
+      font-size: var(--tp-text-4xl);
+      font-weight: var(--tp-weight-black);
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-num {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-md);
+      background: var(--accent-primary);
+      border: var(--border-subtle);
+      border-radius: var(--tp-radius-xs);
+      padding: 2px 8px;
+      box-shadow: var(--elevation-chip);
+    }
+
+    .section-sub {
+      font-size: var(--tp-text-base);
+      font-weight: var(--tp-weight-bold);
+      color: var(--text-secondary);
+    }
+
+    .sub-heading {
+      font-size: var(--tp-text-xl);
+      font-weight: var(--tp-weight-extrabold);
+      margin: var(--tp-space-5) 0 var(--tp-space-3);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sub-heading:first-of-type { margin-top: 0; }
+
+    .mono-tag {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-xs);
+      font-weight: var(--tp-weight-bold);
+      background: var(--surface-muted);
+      border: var(--border-subtle);
+      border-radius: 6px;
+      padding: 2px 7px;
+      cursor: pointer;
+    }
+    .mono-tag:hover { background: var(--accent-primary-tint); }
+
+    /* Grids */
+    .grid-auto {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: var(--tp-space-3-5);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: var(--tp-space-4);
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--tp-space-4);
+    }
+
+    /* Color Card */
+    .color-card {
+      background: var(--surface-elevated);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform var(--tp-duration-fast) var(--tp-ease-default),
+                  box-shadow var(--tp-duration-fast) var(--tp-ease-default);
+    }
+    .color-card:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--elevation-hover);
+    }
+    .color-card:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+    .color-chip {
+      height: 76px;
+      border-bottom: var(--border-default);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 8px 10px;
+    }
+    .color-chip.is-dot-grid {
+      background-color: var(--surface-homescreen);
+      background-image: radial-gradient(var(--surface-homescreen-dot) 1.5px, transparent 1.5px);
+      background-size: 16px 16px;
+    }
+    .color-hex-pill {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-xs);
+      font-weight: var(--tp-weight-bold);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: var(--border-subtle);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+    .color-info {
+      padding: 10px 12px;
+    }
+    .color-name {
+      font-size: var(--tp-text-base);
+      font-weight: var(--tp-weight-extrabold);
+      margin-bottom: 2px;
+    }
+    .color-token {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-xs);
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .color-usage {
+      font-size: var(--tp-text-sm);
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Contrast Matrix */
+    .contrast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: var(--tp-space-3);
+    }
+    .contrast-box {
+      border: var(--border-default);
+      border-radius: var(--tp-radius-md);
+      padding: 12px;
+      box-shadow: var(--elevation-control);
+    }
+    .contrast-box .c-title {
+      font-size: var(--tp-text-base);
+      font-weight: var(--tp-weight-extrabold);
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .contrast-box .c-sub {
+      font-size: var(--tp-text-sm);
+      font-weight: var(--tp-weight-bold);
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .contrast-box .c-meta {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-xs);
+      background: rgba(255, 255, 255, 0.72);
+      border: var(--border-subtle);
+      border-radius: 6px;
+      padding: 2px 6px;
+      display: inline-block;
+    }
+
+    /* Typography Specimens */
+    .font-specimen {
+      background: var(--surface-elevated);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: var(--tp-space-4);
+    }
+    .font-specimen .f-sample {
+      font-size: 32px;
+      font-weight: var(--tp-weight-black);
+      line-height: 1.15;
+      margin: 8px 0;
+    }
+
+    .type-table-wrap {
+      overflow-x: auto;
+      border: var(--border-default);
+      border-radius: var(--tp-radius-lg);
+      background: var(--surface-elevated);
+      box-shadow: var(--elevation-control);
+    }
+    .type-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .type-table th {
+      font-size: var(--tp-text-sm);
+      font-weight: var(--tp-weight-extrabold);
+      background: var(--accent-primary-tint);
+      border-bottom: var(--border-default);
+      padding: 10px 14px;
+      white-space: nowrap;
+    }
+    .type-table td {
+      padding: 12px 14px;
+      border-bottom: 1.5px solid var(--tp-zinc-200);
+      vertical-align: middle;
+    }
+    .type-table tr:last-child td { border-bottom: none; }
+
+    /* Borders, Radii, Shadows */
+    .spec-box {
+      background: var(--surface-elevated);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: var(--tp-space-4);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .demo-tile {
+      height: 64px;
+      background: var(--surface-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--tp-text-md);
+      font-weight: var(--tp-weight-extrabold);
+    }
+
+    .physics-lab {
+      background: var(--accent-info-tint);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: var(--tp-space-5);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--tp-space-4);
+    }
+    .physics-readout {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-md);
+      background: var(--surface-elevated);
+      border: var(--border-subtle);
+      border-radius: var(--tp-radius-sm);
+      padding: 10px 14px;
+      line-height: 1.6;
+    }
+
+    /* Spacing Scale */
+    .spacing-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .spacing-row {
+      display: grid;
+      grid-template-columns: 110px 70px 1fr 220px;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface-elevated);
+      border: var(--border-subtle);
+      border-radius: var(--tp-radius-md);
+      padding: 8px 12px;
+    }
+    .spacing-bar {
+      height: 16px;
+      background: var(--accent-primary);
+      border: var(--border-subtle);
+      border-radius: 4px;
+    }
+    @media (max-width: 720px) {
+      .spacing-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Button Showcase */
+    .btn-gallery {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--tp-space-3);
+      align-items: center;
+      padding: var(--tp-space-4);
+      background: var(--surface-elevated);
+      border: var(--border-default);
+      border-radius: var(--tp-radius-lg);
+      box-shadow: var(--elevation-control);
+    }
+
+    .state-matrix {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .state-matrix th,
+    .state-matrix td {
+      padding: 12px;
+      border-bottom: 1.5px solid var(--tp-zinc-200);
+      text-align: center;
+    }
+    .state-matrix th:first-child,
+    .state-matrix td:first-child { text-align: left; font-weight: var(--tp-weight-extrabold); }
+    .state-matrix th {
+      background: var(--accent-primary-tint);
+      border-bottom: var(--border-default);
+      font-size: var(--tp-text-sm);
+    }
+    .state-matrix tr:last-child td { border-bottom: none; }
+
+    /* Simulated states for static matrix */
+    .sim-hover {
+      transform: translate(-1px, -1px);
+      box-shadow: var(--elevation-hover) !important;
+    }
+    .sim-active {
+      transform: translate(2px, 2px);
+      box-shadow: none !important;
+    }
+
+    /* Kardo Component Showcase Helpers */
+    .kardo-widget-demo {
+      background: var(--surface-canvas);
+      border: var(--border-default);
+      box-shadow: var(--elevation-card);
+      border-radius: var(--tp-radius-widget);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-width: 320px;
+    }
+    .kardo-widget-demo.is-compact {
+      padding: 9px 10px;
+      gap: 8px;
+    }
+    .barcode-box-demo {
+      background: var(--surface-barcode);
+      border: var(--border-default);
+      border-radius: var(--tp-radius-lg);
+      padding: 10px 12px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .barcode-header-demo {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .barcode-label-demo {
+      font-size: var(--tp-text-md);
+      font-weight: var(--tp-weight-extrabold);
+    }
+    .barcode-code-demo {
+      font-family: var(--tp-font-mono);
+      font-size: var(--tp-text-md);
+      font-weight: var(--tp-weight-bold);
+      letter-spacing: 0.05em;
+    }
+    .barcode-svg-demo {
+      width: 100%;
+      height: 52px;
+    }
+    .barcode-svg-demo svg { width: 100%; height: 100%; }
+
+    .icon-strip-demo {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+    }
+
+    .list-item-demo {
+      background: var(--surface-elevated);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .list-item-demo.is-editing {
+      background: var(--surface-editing);
+    }
+    .list-icon-demo {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--tp-radius-md);
+      border: var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .list-icon-demo svg { width: 19px; height: 19px; }
+
+    .icon-picker-demo {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      max-width: 320px;
+    }
+    .pick-sq-demo {
+      aspect-ratio: 1;
+      border-radius: var(--tp-radius-sm);
+      border: var(--border-subtle);
+      background: var(--surface-canvas);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .pick-sq-demo svg { width: 18px; height: 18px; }
+    .pick-sq-demo.is-selected {
+      background: var(--accent-primary);
+      box-shadow: var(--elevation-control);
+    }
+
+    .preview-card-demo {
+      background: var(--accent-preview);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: 12px;
+    }
+    .preview-inner-demo {
+      background: var(--surface-elevated);
+      border: var(--border-subtle);
+      border-radius: 13px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deck-note-demo {
+      background: var(--accent-primary);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: var(--tp-text-md);
+      font-weight: var(--tp-weight-bold);
+    }
+
+    /* Do / Don't */
+    .rule-card {
+      background: var(--surface-elevated);
+      border: var(--border-default);
+      box-shadow: var(--elevation-control);
+      border-radius: var(--tp-radius-lg);
+      padding: var(--tp-space-4);
+    }
+    .rule-badge {
+      display: inline-block;
+      font-size: var(--tp-text-sm);
+      font-weight: var(--tp-weight-black);
+      padding: 3px 10px;
+      border-radius: var(--tp-radius-pill);
+      border: var(--border-subtle);
+      margin-bottom: 10px;
+    }
+    .rule-badge.is-do { background: var(--accent-success); }
+    .rule-badge.is-dont { background: var(--accent-danger); }
+
+    /* Toast */
+    .copy-toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 99;
+      background: var(--text-primary);
+      color: var(--surface-elevated);
+      border: var(--border-default);
+      box-shadow: var(--elevation-card);
+      border-radius: var(--tp-radius-md);
+      padding: 10px 16px;
+      font-size: var(--tp-text-base);
+      font-weight: var(--tp-weight-bold);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .copy-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Navigation -->
+    <nav class="top-nav">
+      <div class="nav-links">
+        <a class="tp-btn tp-btn--pill" href="../index.html">← 風格總覽</a>
+        <a class="tp-btn tp-btn--pill" href="../style-3-tactile-pop.html">查看 Tactile Pop 四頁原型</a>
+        <a class="tp-btn tp-btn--pill is-selected" href="./design-system.html">★ Tactile Neo-Pop Design System</a>
+      </div>
+      <div class="nav-links">
+        <a class="tp-btn tp-btn--sm tp-btn--secondary" href="./tokens.json" target="_blank">tokens.json</a>
+        <a class="tp-btn tp-btn--sm tp-btn--secondary" href="./tokens.css" target="_blank">tokens.css</a>
+        <a class="tp-btn tp-btn--sm tp-btn--secondary" href="./DESIGN_SYSTEM.md" target="_blank">DESIGN_SYSTEM.md</a>
+      </div>
+    </nav>
+
+    <!-- Sticky Section Bar -->
+    <div class="sticky-toc" aria-label="設計系統章節導覽">
+      <a class="toc-link" href="#colors">01 色彩系統</a>
+      <a class="toc-link" href="#typography">02 文字系統</a>
+      <a class="toc-link" href="#elevation">03 邊框・圓角・陰影</a>
+      <a class="toc-link" href="#spacing">04 間距比例</a>
+      <a class="toc-link" href="#buttons">05 按鈕設計</a>
+      <a class="toc-link" href="#inputs">06 輸入框與表單</a>
+      <a class="toc-link" href="#selectors">07 槽位・選擇器・標籤</a>
+      <a class="toc-link" href="#components">08 卡片與 Kardo 元件</a>
+      <a class="toc-link" href="#icons">09 圖示與設計原則</a>
+    </div>
+
+    <!-- Hero Header -->
+    <header class="hero-card">
+      <div>
+        <div class="hero-badge">KARDO DESIGN SYSTEM · V1.0</div>
+        <h1 class="hero-title">Tactile Neo-Pop（新普普實體卡匣）</h1>
+        <p class="hero-desc">
+          完整收錄 Kardo 選定風格的色彩、文字層級、零模糊硬陰影、按壓物理位移公式、所有按鈕變體與狀態矩陣，以及 Widget／List／Editor 複合元件規範。點擊任何色票或 Token 即可複製色碼或 CSS 變數。
+        </p>
+      </div>
+      <div class="hero-right">
+        <div class="quick-palette" title="點擊複製主色碼">
+          <button type="button" class="quick-swatch" style="background:var(--bg-page)" data-copy="#F6F0DF" title="#F6F0DF"></button>
+          <button type="button" class="quick-swatch" style="background:var(--surface-canvas)" data-copy="#FFFDF7" title="#FFFDF7"></button>
+          <button type="button" class="quick-swatch" style="background:var(--text-primary)" data-copy="#18181B" title="#18181B"></button>
+          <button type="button" class="quick-swatch" style="background:var(--accent-primary)" data-copy="#FFD43B" title="#FFD43B"></button>
+          <button type="button" class="quick-swatch" style="background:var(--accent-success)" data-copy="#6EE7B7" title="#6EE7B7"></button>
+          <button type="button" class="quick-swatch" style="background:var(--accent-info)" data-copy="#93C5FD" title="#93C5FD"></button>
+          <button type="button" class="quick-swatch" style="background:var(--accent-danger)" data-copy="#FDA4AF" title="#FDA4AF"></button>
+          <button type="button" class="quick-swatch" style="background:var(--accent-preview)" data-copy="#D8B4FE" title="#D8B4FE"></button>
+        </div>
+        <div class="hero-stats">
+          <span class="stat-pill">Border: 2px #18181B</span>
+          <span class="stat-pill">Shadow: 0px Blur</span>
+          <span class="stat-pill">Press: +2px, +2px</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 01. Color System -->
+    <section class="ds-section" id="colors">
+      <div class="section-head">
+        <h2><span class="section-num">01</span> 色彩系統（Color System）</h2>
+        <span class="section-sub">暖奶油畫布 × 高對比墨黑 × 五大糖果粉彩識別色（點擊色卡複製 HEX）</span>
+      </div>
+
+      <h3 class="sub-heading">畫布、中性色與文字色（Surfaces &amp; Inks）</h3>
+      <div class="grid-auto" id="surfaceColorsGrid"></div>
+
+      <h3 class="sub-heading">糖果粉彩識別色與淡底（Candy-Pop Accents &amp; Tints）</h3>
+      <div class="grid-auto" id="accentColorsGrid"></div>
+
+      <h3 class="sub-heading">使用者自選卡片色盤（10-Color Card Palette · 與 Icon 解耦自由搭配）</h3>
+      <div class="grid-auto" id="cardTonesGrid"></div>
+
+      <h3 class="sub-heading">文字在各背景上的對比規範（Text-on-Color Contrast Matrix · 全 10 色）</h3>
+      <div class="contrast-grid" id="contrastGrid"></div>
+    </section>
+
+    <!-- 02. Typography -->
+    <section class="ds-section" id="typography">
+      <div class="section-head">
+        <h2><span class="section-num">02</span> 文字系統（Typography）</h2>
+        <span class="section-sub">Outfit（幾何歐文）+ Noto Sans TC（繁中黑體）+ Space Mono（等寬條碼）</span>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: var(--tp-space-5);">
+        <div class="font-specimen">
+          <span class="mono-tag" data-copy="var(--tp-font-sans)">--tp-font-sans (Outfit)</span>
+          <div class="f-sample" style="font-family:var(--tp-font-sans)">Kardo 09:41</div>
+          <p class="color-usage">Weights: 600, 700, 800, 900 · 數字、品牌名稱與 App Bar 主標題</p>
+        </div>
+        <div class="font-specimen">
+          <span class="mono-tag" data-copy="var(--tp-font-sans)">--tp-font-sans (Noto Sans TC)</span>
+          <div class="f-sample" style="font-family:var(--tp-font-sans)">手機條碼卡匣</div>
+          <p class="color-usage">Weights: 500, 700, 900 · 繁體中文介面標題、按鈕與提示說明</p>
+        </div>
+        <div class="font-specimen">
+          <span class="mono-tag" data-copy="var(--tp-font-mono)">--tp-font-mono (Space Mono)</span>
+          <div class="f-sample" style="font-family:var(--tp-font-mono)">/7K9P2M8</div>
+          <p class="color-usage">Weight: 700 · 條碼編碼、清單副標、載具自動偵測徽章</p>
+        </div>
+      </div>
+
+      <div class="type-table-wrap">
+        <table class="type-table">
+          <thead>
+            <tr>
+              <th>層級名稱</th>
+              <th>預覽（Live Specimen）</th>
+              <th>Size / Weight</th>
+              <th>Line Height / Tracking</th>
+              <th>用途</th>
+            </tr>
+          </thead>
+          <tbody id="typeScaleBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03. Borders, Radii & Elevation -->
+    <section class="ds-section" id="elevation">
+      <div class="section-head">
+        <h2><span class="section-num">03</span> 邊框、圓角與硬陰影（Borders, Radii &amp; Elevation）</h2>
+        <span class="section-sub">禁止使用模糊陰影；所有立體感皆由 #18181B 實線邊框與硬位移陰影構成</span>
+      </div>
+
+      <h3 class="sub-heading">邊框樣式（Borders）</h3>
+      <div class="grid-auto">
+        <div class="spec-box">
+          <div class="demo-tile" style="border:var(--border-default); border-radius:var(--tp-radius-md)">2px solid #18181B</div>
+          <span class="mono-tag" data-copy="var(--border-default)">--border-default</span>
+          <p class="color-usage">按鈕、槽位、卡片、小工具標準邊框</p>
+        </div>
+        <div class="spec-box">
+          <div class="demo-tile" style="border:var(--border-subtle); border-radius:var(--tp-radius-md)">1.5px solid #18181B</div>
+          <span class="mono-tag" data-copy="var(--border-subtle)">--border-subtle</span>
+          <p class="color-usage">輸入框、Sync Chip、List Icon、Preview 內框</p>
+        </div>
+        <div class="spec-box">
+          <div class="demo-tile" style="border:var(--border-dashed); background:var(--surface-muted); border-radius:var(--tp-radius-md)">2px dashed #18181B</div>
+          <span class="mono-tag" data-copy="var(--border-dashed)">--border-dashed</span>
+          <p class="color-usage">新增槽位（add-slot）、空狀態行動按鈕</p>
+        </div>
+        <div class="spec-box">
+          <div class="demo-tile" style="border:var(--border-frame); border-radius:var(--tp-radius-lg)">6px solid #18181B</div>
+          <span class="mono-tag" data-copy="var(--border-frame)">--border-frame</span>
+          <p class="color-usage">原型展示用手機裝置外框</p>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">圓角系統（Corner Radii）</h3>
+      <div class="grid-auto" id="radiiGrid"></div>
+
+      <h3 class="sub-heading">硬陰影層級（Zero-Blur Hard Shadows）</h3>
+      <div class="grid-auto" id="shadowsGrid"></div>
+
+      <h3 class="sub-heading">實體按壓物理實驗室（Interactive Tactile Press Lab）</h3>
+      <div class="physics-lab">
+        <div>
+          <p style="font-weight:800; font-size:15px; margin-bottom:6px;">試著懸停（Hover）與長按（Press）右側按鈕：</p>
+          <p class="color-usage" style="margin-bottom:10px;">
+            Hover 向左上浮起 <code>(-1px, -1px)</code> 陰影擴為 <code>3px 3px</code>；Active 向右下壓入 <code>(2px, 2px)</code> 陰影歸零。
+          </p>
+          <div class="physics-readout" id="physicsReadout">
+            狀態：Default · transform: translate(0, 0) · box-shadow: 2px 2px 0 #18181B
+          </div>
+        </div>
+        <button type="button" class="tp-btn tp-btn--primary tp-btn--lg" id="physicsDemoBtn">
+          按住感受卡匣實體回饋
+        </button>
+      </div>
+    </section>
+
+    <!-- 04. Spacing -->
+    <section class="ds-section" id="spacing">
+      <div class="section-head">
+        <h2><span class="section-num">04</span> 間距比例（Spacing Scale）</h2>
+        <span class="section-sub">以 4px 為核心基準，保留 10px / 11px / 14px / 15px 緊湊手勢微調值</span>
+      </div>
+      <div class="spacing-list" id="spacingList"></div>
+    </section>
+
+    <!-- 05. Buttons -->
+    <section class="ds-section" id="buttons">
+      <div class="section-head">
+        <h2><span class="section-num">05</span> 按鈕設計系統（Buttons）</h2>
+        <span class="section-sub">所有按鈕皆具備 2px 墨黑邊框、100ms 物理位移與高對比深墨文字</span>
+      </div>
+
+      <h3 class="sub-heading">語意變體（Semantic Variants）</h3>
+      <div class="btn-gallery">
+        <button type="button" class="tp-btn tp-btn--primary">Primary 儲存卡片</button>
+        <button type="button" class="tp-btn tp-btn--secondary">Secondary 取消</button>
+        <button type="button" class="tp-btn tp-btn--success">Success 同步完成</button>
+        <button type="button" class="tp-btn tp-btn--danger">Danger 刪除</button>
+        <button type="button" class="tp-btn tp-btn--info">Info 檢視詳情</button>
+        <button type="button" class="tp-btn tp-btn--preview">Preview 即時預覽</button>
+        <button type="button" class="tp-btn tp-btn--dashed">+ Dashed 新增槽位</button>
+        <button type="button" class="tp-btn tp-btn--primary" disabled>Disabled 停用</button>
+      </div>
+
+      <h3 class="sub-heading">尺寸、膠囊與懸浮鈕（Sizes, Pills &amp; FAB）</h3>
+      <div class="btn-gallery">
+        <button type="button" class="tp-btn tp-btn--primary tp-btn--sm">Small (SM)</button>
+        <button type="button" class="tp-btn tp-btn--primary">Medium (Default)</button>
+        <button type="button" class="tp-btn tp-btn--primary tp-btn--lg">Large (LG)</button>
+        <button type="button" class="tp-btn tp-btn--pill">Nav Pill</button>
+        <button type="button" class="tp-btn tp-btn--pill is-selected">★ Selected Pill</button>
+        <button type="button" class="tp-fab" title="新增條碼">+</button>
+        <div style="display:flex; gap:8px; width:260px; margin-left:auto;">
+          <button type="button" class="tp-btn tp-btn--danger">刪除</button>
+          <button type="button" class="tp-btn tp-btn--primary" style="flex:1">儲存卡片</button>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">按鈕狀態矩陣（State Matrix）</h3>
+      <div class="type-table-wrap">
+        <table class="state-matrix">
+          <thead>
+            <tr>
+              <th>Variant</th>
+              <th>Default</th>
+              <th>Hover (-1, -1)</th>
+              <th>Active / Pressed (+2, +2)</th>
+              <th>Disabled</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Primary (#FFD43B)</td>
+              <td><span class="tp-btn tp-btn--primary tp-btn--sm">儲存</span></td>
+              <td><span class="tp-btn tp-btn--primary tp-btn--sm sim-hover">儲存</span></td>
+              <td><span class="tp-btn tp-btn--primary tp-btn--sm sim-active">儲存</span></td>
+              <td><span class="tp-btn tp-btn--primary tp-btn--sm is-disabled">儲存</span></td>
+            </tr>
+            <tr>
+              <td>Success (#6EE7B7)</td>
+              <td><span class="tp-btn tp-btn--success tp-btn--sm">完成</span></td>
+              <td><span class="tp-btn tp-btn--success tp-btn--sm sim-hover">完成</span></td>
+              <td><span class="tp-btn tp-btn--success tp-btn--sm sim-active">完成</span></td>
+              <td><span class="tp-btn tp-btn--success tp-btn--sm is-disabled">完成</span></td>
+            </tr>
+            <tr>
+              <td>Danger (#FDA4AF)</td>
+              <td><span class="tp-btn tp-btn--danger tp-btn--sm">刪除</span></td>
+              <td><span class="tp-btn tp-btn--danger tp-btn--sm sim-hover">刪除</span></td>
+              <td><span class="tp-btn tp-btn--danger tp-btn--sm sim-active">刪除</span></td>
+              <td><span class="tp-btn tp-btn--danger tp-btn--sm is-disabled">刪除</span></td>
+            </tr>
+            <tr>
+              <td>Secondary (#FFFFFF)</td>
+              <td><span class="tp-btn tp-btn--secondary tp-btn--sm">返回</span></td>
+              <td><span class="tp-btn tp-btn--secondary tp-btn--sm sim-hover">返回</span></td>
+              <td><span class="tp-btn tp-btn--secondary tp-btn--sm sim-active">返回</span></td>
+              <td><span class="tp-btn tp-btn--secondary tp-btn--sm is-disabled">返回</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06. Inputs -->
+    <section class="ds-section" id="inputs">
+      <div class="section-head">
+        <h2><span class="section-num">06</span> 表單與輸入框（Inputs &amp; Auto-Detect）</h2>
+        <span class="section-sub">支援一般名稱與等寬條碼輸入；依前導「/」自動辨識載具或一般條碼</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="spec-box">
+          <label class="color-name" for="demoLabelInput">互動名稱輸入（Default → Focus #FEF9C3）</label>
+          <input id="demoLabelInput" class="tp-input" type="text" value="手機條碼" placeholder="名稱（例：手機條碼、7-ELEVEN）" />
+
+          <label class="color-name" for="demoCodeInput" style="margin-top:6px;">互動條碼輸入（Monospace · 自動判斷 /）</label>
+          <input id="demoCodeInput" class="tp-input tp-input--mono" type="text" value="/7K9P2M8" placeholder="輸入 / 開頭視為載具，否則為 Code 128" />
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="color-usage">依前導「/」自動判斷編碼格式</span>
+            <span class="tp-chip tp-chip--mono" id="demoDetectBadge">載具 · Code 39</span>
+          </div>
+        </div>
+
+        <div class="spec-box">
+          <div class="color-name">輸入框四種狀態一覽（States）</div>
+          <input class="tp-input" type="text" value="Default 預設狀態 (#FFFDF7)" readonly />
+          <input class="tp-input is-focus" type="text" value="Focus 聚焦狀態 (#FEF9C3 + 2px 陰影)" readonly />
+          <input class="tp-input is-error" type="text" value="Error 錯誤狀態 (#FFE4E6 珊瑚淡底)" readonly />
+          <input class="tp-input" type="text" value="Disabled 停用狀態 (#E4E4E7)" disabled />
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. Selectors, Slots, Checkboxes, Chips -->
+    <section class="ds-section" id="selectors">
+      <div class="section-head">
+        <h2><span class="section-num">07</span> 槽位、選擇器、複選框與標籤（Slots &amp; Controls）</h2>
+        <span class="section-sub">實體吊牌切圓角方塊（Squircle 14px）、6 欄圖示選擇器與狀態膠囊</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="spec-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="color-name">Keytag 槽位（sq-slot）· 點擊切換選中</span>
+            <button type="button" class="tp-btn tp-btn--sm tp-btn--info" id="slotSizeToggleBtn">切換緊湊尺寸 (38px)</button>
+          </div>
+          <div class="icon-strip-demo" id="slotGallery"></div>
+          <p class="color-usage">選中時依通路套用對應糖果色，向左上浮起 <code>(-1px, -1px)</code> 與 <code>3px 3px</code> 硬陰影。</p>
+        </div>
+
+        <div class="spec-box">
+          <span class="color-name">圖示與顏色獨立選擇器（Icon + 10-Color Picker）</span>
+          <div class="icon-picker-demo" id="demoIconPicker"></div>
+          <span class="color-name" style="margin-top:6px;">卡片顏色自選（10 色高對比粉彩）</span>
+          <div class="tp-color-picker" id="demoColorPicker" style="max-width:320px;"></div>
+          <div style="display:flex; align-items:center; gap:10px; margin-top:6px; padding:8px 10px; background:var(--surface-canvas); border:var(--border-subtle); border-radius:var(--tp-radius-md);">
+            <span class="color-usage" style="font-weight:700; color:var(--text-primary);">組合預覽：</span>
+            <span id="comboSlotPreview"></span>
+            <span id="comboListIconPreview"></span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:8px;">
+            <button type="button" class="tp-check is-checked" id="demoCheck1" aria-label="切換打勾">✓</button>
+            <span class="color-usage" style="font-weight:700; color:var(--text-primary)">點擊切換 Checked (#6EE7B7)</span>
+            <button type="button" class="tp-check" id="demoCheck2" aria-label="切換打勾">✓</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">
+            <span class="tp-chip">同步中</span>
+            <span class="tp-chip">已選 4 張</span>
+            <span class="tp-chip tp-chip--mono">載具 · Code 39</span>
+            <span class="tp-chip tp-chip--mono">條碼 · Code 128</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08. Cards & Kardo Components -->
+    <section class="ds-section" id="components">
+      <div class="section-head">
+        <h2><span class="section-num">08</span> 卡片與 Kardo 複合元件（Kardo Components）</h2>
+        <span class="section-sub">KardoWidget（標準／緊湊／空狀態）、ListItem、PreviewCard 與 DeckNote</span>
+      </div>
+
+      <div class="grid-3">
+        <!-- Live KardoWidget -->
+        <div class="spec-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="color-name">KardoWidget（上條碼／下選單）</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="tp-btn tp-btn--sm tp-btn--secondary" id="widgetCompactBtn">緊湊</button>
+              <button type="button" class="tp-btn tp-btn--sm tp-btn--danger" id="widgetEmptyBtn">空狀態</button>
+            </div>
+          </div>
+          <div class="kardo-widget-demo" id="demoKardoWidget"></div>
+        </div>
+
+        <!-- List Items & App Bar -->
+        <div class="spec-box">
+          <span class="color-name">ListItem（預設 &amp; 編輯中 #FEF9C3）</span>
+          <div class="list-item-demo" data-demo-list="1">
+            <div class="list-icon-demo" style="background:var(--accent-danger)" id="listIcon1"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:800;">手機條碼</div>
+              <div style="font-family:var(--tp-font-mono); font-size:11px; color:var(--text-secondary);">/7K9P2M8</div>
+            </div>
+            <span class="tp-check is-checked">✓</span>
+          </div>
+          <div class="list-item-demo is-editing" data-demo-list="2">
+            <div class="list-icon-demo" style="background:var(--accent-primary)" id="listIcon2"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:800;">7-ELEVEN（編輯中）</div>
+              <div style="font-family:var(--tp-font-mono); font-size:11px; color:var(--text-secondary);">OP98210473</div>
+            </div>
+            <span class="tp-check is-checked">✓</span>
+          </div>
+          <div class="deck-note-demo">
+            <div style="display:flex; justify-content:space-between;"><span>DeckNote 資訊卡</span><span>4 張</span></div>
+            <div style="display:flex; justify-content:space-between;"><span>自動判斷編碼</span><span>Code 39 (含 /)</span></div>
+          </div>
+        </div>
+
+        <!-- PreviewCard -->
+        <div class="spec-box">
+          <span class="color-name">PreviewCard（#D8B4FE 丁香紫預覽盒）</span>
+          <div class="preview-card-demo">
+            <div style="font-size:12px; font-weight:800; margin-bottom:8px;">3. 即時預覽（Preview）</div>
+            <div class="preview-inner-demo">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:7px;">
+                  <span id="previewBadgeDemo" style="width:26px; height:26px; border-radius:8px; background:var(--accent-danger); border:var(--border-subtle); display:inline-flex; align-items:center; justify-content:center;"></span>
+                  <span style="font-size:12px; font-weight:800;">手機條碼</span>
+                </div>
+                <span style="font-family:var(--tp-font-mono); font-size:12px; font-weight:700;">/7K9P2M8</span>
+              </div>
+              <div class="barcode-svg-demo" style="height:42px;" id="previewBarcodeDemo"></div>
+            </div>
+          </div>
+          <p class="color-usage">條碼底盒永遠保持純白 <code>#FFFFFF</code>，確保任何通路皆可快速掃描。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. Iconography & Do/Don't -->
+    <section class="ds-section" id="icons">
+      <div class="section-head">
+        <h2><span class="section-num">09</span> 圖示規範與設計原則（Iconography &amp; Do / Don't）</h2>
+        <span class="section-sub">統一 24×24 ViewBox、2.2px–2.4px 圓頭描邊；Icon 不綁定顏色，由使用者從 10 色中自由搭配</span>
+      </div>
+
+      <h3 class="sub-heading">內建 6 大圖示形狀（Monochrome SVG · 自由搭配 10 色）</h3>
+      <div class="grid-auto" id="iconsGrid" style="margin-bottom:var(--tp-space-5);"></div>
+
+      <h3 class="sub-heading">設計原則對照（Do's &amp; Don'ts）</h3>
+      <div class="grid-2">
+        <div class="rule-card">
+          <span class="rule-badge is-do">✓ DO 這樣做</span>
+          <ul style="padding-left:18px; line-height:1.8; font-size:13px; font-weight:600; color:var(--text-secondary);">
+            <li>所有陰影維持 <code>0px</code> 模糊半徑（<code>2px 2px 0 #18181B</code>）。</li>
+            <li>糖果色底面上固定搭配深墨色 <code>#18181B</code> 文字。</li>
+            <li>條碼容器永遠使用純白底 <code>#FFFFFF</code> 與深墨條紋。</li>
+            <li>按鈕點擊必須有 <code>translate(2px, 2px)</code> 與收起陰影的實體手感。</li>
+          </ul>
+        </div>
+        <div class="rule-card">
+          <span class="rule-badge is-dont">✕ DON'T 避免這樣做</span>
+          <ul style="padding-left:18px; line-height:1.8; font-size:13px; font-weight:600; color:var(--text-secondary);">
+            <li>禁止使用模糊高斯陰影（如 <code>0 8px 24px rgba(...)</code>）。</li>
+            <li>禁止在淺黃、薄荷綠、珊瑚粉上放置白色文字（對比不足）。</li>
+            <li>禁止將條碼直接疊加在奶油米色或彩色卡片上。</li>
+            <li>禁止移除 <code>1.5px / 2px</code> 墨黑實線邊框而改用微弱灰線。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="copy-toast" id="copyToast" role="status" aria-live="polite">已複製</div>
+
+  <script>
+    const CARD_TONES = [
+      { key: 'yellow', name: '亮黃 Yellow', hex: '#FFD43B', token: '--tone-yellow', usage: '經典主黃（#FFD43B）' },
+      { key: 'peach',  name: '蜜桃橘 Peach', hex: '#FDBA74', token: '--tone-peach',  usage: '暖陽蜜桃（#FDBA74）' },
+      { key: 'coral',  name: '珊瑚粉 Coral', hex: '#FDA4AF', token: '--tone-coral',  usage: '活潑珊瑚（#FDA4AF）' },
+      { key: 'pink',   name: '莓果粉 Pink',  hex: '#F9A8D4', token: '--tone-pink',   usage: '甜美莓粉（#F9A8D4）' },
+      { key: 'lilac',  name: '丁香紫 Lilac', hex: '#D8B4FE', token: '--tone-lilac',  usage: '粉彩丁香（#D8B4FE）' },
+      { key: 'sky',    name: '天空藍 Sky',   hex: '#93C5FD', token: '--tone-sky',    usage: '晴空粉藍（#93C5FD）' },
+      { key: 'aqua',   name: '水藍 Aqua',    hex: '#67E8F9', token: '--tone-aqua',   usage: '清透水藍（#67E8F9）' },
+      { key: 'mint',   name: '薄荷綠 Mint',  hex: '#6EE7B7', token: '--tone-mint',   usage: '清新薄荷（#6EE7B7）' },
+      { key: 'lime',   name: '萊姆綠 Lime',  hex: '#BEF264', token: '--tone-lime',   usage: '酸甜萊姆（#BEF264）' },
+      { key: 'cloud',  name: '雲霧灰 Cloud', hex: '#E2E8F0', token: '--tone-cloud',  usage: '低調中性（#E2E8F0）' }
+    ];
+
+    const ICONS = {
+      invoice: { name: '載具', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-2.5-1.5L15 21l-3-1.5L9 21l-2.5-1.5L4 21V3z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
+      seven:   { name: '7-11', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 8h8l-4.5 9"/></svg>' },
+      family:  { name: '全家', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M8 12h8M8 15.5h8"/></svg>' },
+      pxmart:  { name: '全聯', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/><path d="M3 4h2l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>' },
+      coffee:  { name: '咖啡', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a3 3 0 0 1 0 6h-1"/><path d="M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/></svg>' },
+      fuel:    { name: '中油', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="10" height="16" rx="2"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>' }
+    };
+
+    const SURFACE_COLORS = [
+      { name: '暖奶油頁面底', hex: '#F6F0DF', token: '--bg-page', usage: '全頁背景底色 (cream-100)' },
+      { name: '奶油畫布', hex: '#FFFDF7', token: '--surface-canvas', usage: '手機畫布、Widget 外框、輸入框' },
+      { name: '純白條碼卡面', hex: '#FFFFFF', token: '--surface-elevated', usage: '條碼盒、列表卡、未選槽位' },
+      { name: '柔灰虛線底', hex: '#F4F4F5', token: '--surface-muted', usage: '虛線新增槽位、弱化底色' },
+      { name: '停用灰底', hex: '#E4E4E7', token: '--surface-disabled', usage: 'Disabled 按鈕與輸入框' },
+      { name: '次要墨灰', hex: '#52525B', token: '--text-secondary', usage: '說明文案、副標與時間提示' },
+      { name: '極深墨黑', hex: '#18181B', token: '--text-primary', usage: '主文字、邊框、硬陰影與條碼' },
+      { name: '桌布點陣模擬', hex: '#C7D2FE', token: '--surface-homescreen', usage: '桌面小工具模擬背景 (+ #818CF8)', dotGrid: true }
+    ];
+
+    const ACCENT_COLORS = [
+      { name: '行動亮黃 Primary', hex: '#FFD43B', token: '--accent-primary', usage: 'Primary CTA、FAB、DeckNote、7-11' },
+      { name: '編輯淡黃 Tint', hex: '#FEF9C3', token: '--surface-editing', usage: '編輯中列表項目、Input Focus' },
+      { name: '成功薄荷 Mint', hex: '#6EE7B7', token: '--accent-success', usage: '同步晶片、打勾按鈕、全家' },
+      { name: '資訊天空 Sky', hex: '#93C5FD', token: '--accent-info', usage: '資訊按鈕、全聯與中油圖示' },
+      { name: '警示珊瑚 Coral', hex: '#FDA4AF', token: '--accent-danger', usage: '刪除按鈕、空狀態切換、載具' },
+      { name: '錯誤淡粉 Tint', hex: '#FFE4E6', token: '--accent-danger-tint', usage: '錯誤輸入框背景提示' },
+      { name: '預覽丁香 Lilac', hex: '#D8B4FE', token: '--accent-preview', usage: '即時預覽外框、咖啡圖示' },
+      { name: '預覽淡紫 Tint', hex: '#F3E8FF', token: '--accent-preview-tint', usage: '預覽區塊輔助淡底' }
+    ];
+
+    const CONTRAST_CASES = CARD_TONES.map(t => ({
+      name: `${t.name} + 深墨字`,
+      bg: `var(${t.token})`,
+      ratio: `${t.hex} · AAA`
+    }));
+
+    const TYPE_SCALE = [
+      { role: 'Desktop Clock', sample: '09:41', size: '44px', weight: '800', lh: '1.0 / -0.02em', usage: '模擬桌面大時鐘', font: 'var(--tp-font-sans)' },
+      { role: 'Page Title', sample: 'Tactile Neo-Pop', size: '22px', weight: '800', lh: '1.2 / -0.02em', usage: '頁面主標題', font: 'var(--tp-font-sans)' },
+      { role: 'App Bar Title', sample: '我的卡匣', size: '21px', weight: '900', lh: '1.2 / -0.02em', usage: 'App 頂部標題', font: 'var(--tp-font-sans)' },
+      { role: 'Section Title', sample: 'KardoWidget', size: '15px', weight: '800', lh: '1.3 / 0', usage: '區塊標題', font: 'var(--tp-font-sans)' },
+      { role: 'Body Lead', sample: '條碼朝上方便遞給店員掃描', size: '14px', weight: '500', lh: '1.5 / 0', usage: '導言說明文字', font: 'var(--tp-font-sans)' },
+      { role: 'Button / Input', sample: '儲存卡片', size: '13px', weight: '800', lh: '1.3 / 0', usage: '按鈕、輸入框、清單標題', font: 'var(--tp-font-sans)' },
+      { role: 'Card Label / Mono', sample: '/7K9P2M8', size: '12px', weight: '700', lh: '1.4 / 0.05em', usage: '條碼右上編碼、Hint', font: 'var(--tp-font-mono)' },
+      { role: 'List Sub / Chip', sample: '已選 4 張', size: '11px', weight: '800', lh: '1.3 / 0', usage: '同步膠囊、清單副標', font: 'var(--tp-font-sans)' },
+      { role: 'Auto-Detect Badge', sample: '載具 · Code 39', size: '10px', weight: '700', lh: '1.2 / 0', usage: '編碼自動識別標籤', font: 'var(--tp-font-mono)' },
+      { role: 'Slot Mini Tag', sample: '載具', size: '9px', weight: '800', lh: '1.0 / 0', usage: '槽位下方微型標籤', font: 'var(--tp-font-sans)' }
+    ];
+
+    const RADII = [
+      { token: '--tp-radius-xs', val: '8px', usage: 'Checkbox、Preview 小徽章' },
+      { token: '--tp-radius-sm', val: '10px', usage: 'Input 輸入框、Icon Picker' },
+      { token: '--tp-radius-md', val: '12px', usage: '標準按鈕、List Icon' },
+      { token: '--tp-radius-squircle', val: '14px', usage: 'Keytag 槽位 (sq-slot)' },
+      { token: '--tp-radius-lg', val: '16px', usage: '列表卡片、BarcodeBox、FAB' },
+      { token: '--tp-radius-widget', val: '22px', usage: 'KardoWidget 主容器' },
+      { token: '--tp-radius-device', val: '38px', usage: '手機外框模擬' },
+      { token: '--tp-radius-pill', val: '999px', usage: 'Nav Pill、Sync Chip' }
+    ];
+
+    const SHADOWS = [
+      { token: '--elevation-chip', val: '1.5px 1.5px 0 #18181B', usage: 'Sync Chip 狀態標籤' },
+      { token: '--elevation-control', val: '2px 2px 0 #18181B', usage: '按鈕、槽位、清單、表單塊' },
+      { token: '--elevation-hover', val: '3px 3px 0 #18181B', usage: 'Hover 浮起與選中槽位' },
+      { token: '--elevation-card', val: '4px 4px 0 #18181B', usage: 'Widget、FAB、Hero Card' },
+      { token: '--elevation-device', val: '7px 7px 0 #18181B', usage: '手機展示外框' }
+    ];
+
+    const SPACING = [
+      { token: '--tp-space-1', px: 4, usage: '極小元件內距、群組微調' },
+      { token: '--tp-space-2', px: 8, usage: '槽位間距、按鈕群組間距' },
+      { token: '--tp-space-3', px: 12, usage: '卡片內距、表單區塊間距' },
+      { token: '--tp-space-4', px: 16, usage: '區塊標題與內容間距' },
+      { token: '--tp-space-5', px: 20, usage: '大卡片 Padding、區塊分隔' },
+      { token: '--tp-space-6', px: 24, usage: '頁面外圍留白、主要網格間距' },
+      { token: '--tp-space-8', px: 32, usage: '章節大區塊垂直留白' },
+      { token: '--tp-space-12', px: 48, usage: '標準 Keytag 槽位觸控尺寸 (48px)' }
+    ];
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('copyToast');
+      toast.textContent = msg;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 1600);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast(`已複製：${text}`);
+    }
+
+    function makeBarcodeSVG(codeStr) {
+      const clean = (codeStr || '/KARDO01').trim() || '/KARDO01';
+      let bars = [];
+      let x = 8;
+      bars.push(`<rect x="${x}" y="2" width="2.6" height="56" fill="#18181B"/>`); x += 4.6;
+      bars.push(`<rect x="${x}" y="2" width="1.4" height="56" fill="#18181B"/>`); x += 3.4;
+      for (let i = 0; i < Math.min(clean.length, 14); i++) {
+        const c = clean.charCodeAt(i);
+        const w1 = (c % 3 === 0) ? 3.2 : 1.5;
+        const g1 = (c % 2 === 0) ? 2.2 : 3.4;
+        const w2 = ((c >> 2) % 3 === 0) ? 2.8 : 1.4;
+        const g2 = ((c >> 1) % 2 === 0) ? 1.8 : 2.8;
+        bars.push(`<rect x="${x.toFixed(1)}" y="2" width="${w1}" height="56" fill="#18181B"/>`);
+        x += w1 + g1;
+        bars.push(`<rect x="${x.toFixed(1)}" y="2" width="${w2}" height="56" fill="#18181B"/>`);
+        x += w2 + g2;
+      }
+      bars.push(`<rect x="${x.toFixed(1)}" y="2" width="1.6" height="56" fill="#18181B"/>`); x += 3.6;
+      bars.push(`<rect x="${x.toFixed(1)}" y="2" width="2.6" height="56" fill="#18181B"/>`); x += 8;
+      return `<svg viewBox="0 0 ${Math.max(x, 120).toFixed(0)} 60" preserveAspectRatio="none">${bars.join('')}</svg>`;
+    }
+
+    function renderColorGrid(targetId, list) {
+      document.getElementById(targetId).innerHTML = list.map(c => `
+        <div class="color-card" data-copy="${c.hex}">
+          <div class="color-chip ${c.dotGrid ? 'is-dot-grid' : ''}" style="background-color:${c.hex}">
+            <span class="color-hex-pill">${c.hex}</span>
+          </div>
+          <div class="color-info">
+            <div class="color-name">${c.name}</div>
+            <div class="color-token">${c.token}</div>
+            <div class="color-usage">${c.usage}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderFoundations() {
+      renderColorGrid('surfaceColorsGrid', SURFACE_COLORS);
+      renderColorGrid('accentColorsGrid', ACCENT_COLORS);
+      renderColorGrid('cardTonesGrid', CARD_TONES);
+
+      document.getElementById('contrastGrid').innerHTML = CONTRAST_CASES.map(c => `
+        <div class="contrast-box" style="background:${c.bg}">
+          <div class="c-title">${c.name} (#18181B)</div>
+          <div class="c-sub">輔助文字 (#52525B)</div>
+          <span class="c-meta">${c.ratio}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('typeScaleBody').innerHTML = TYPE_SCALE.map(t => `
+        <tr>
+          <td style="font-weight:800">${t.role}</td>
+          <td><span style="font-family:${t.font}; font-size:${t.size}; font-weight:${t.weight}; line-height:1.1">${t.sample}</span></td>
+          <td><span class="mono-tag">${t.size} / ${t.weight}</span></td>
+          <td style="font-family:var(--tp-font-mono); font-size:11px;">${t.lh}</td>
+          <td class="color-usage">${t.usage}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('radiiGrid').innerHTML = RADII.map(r => `
+        <div class="spec-box">
+          <div class="demo-tile" style="border:var(--border-default); border-radius:${r.val}">${r.val}</div>
+          <span class="mono-tag" data-copy="var(${r.token})">${r.token}</span>
+          <p class="color-usage">${r.usage}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('shadowsGrid').innerHTML = SHADOWS.map(s => `
+        <div class="spec-box">
+          <div class="demo-tile" style="border:var(--border-default); border-radius:var(--tp-radius-md); box-shadow:${s.val}">${s.val.split(' ').slice(0,2).join(' ')}</div>
+          <span class="mono-tag" data-copy="var(${s.token})">${s.token}</span>
+          <p class="color-usage">${s.usage}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('spacingList').innerHTML = SPACING.map(sp => `
+        <div class="spacing-row">
+          <span class="mono-tag" data-copy="var(${sp.token})">${sp.token}</span>
+          <span style="font-family:var(--tp-font-mono); font-size:12px; font-weight:700;">${sp.px}px</span>
+          <div class="spacing-bar" style="width:${Math.min(sp.px * 4, 220)}px"></div>
+          <span class="color-usage">${sp.usage}</span>
+        </div>
+      `).join('');
+    }
+
+    // Interactive Labs & Components
+    let activeGallerySlot = 'invoice';
+    let isSlotCompact = false;
+    let selectedPickerIcon = 'invoice';
+    let selectedPickerTone = 'coral';
+    let widgetActiveId = '1';
+    let widgetCompact = false;
+    let widgetEmpty = false;
+
+    const WIDGET_ITEMS = [
+      { id: '1', label: '手機條碼', icon: 'invoice', tone: 'coral', code: '/7K9P2M8' },
+      { id: '2', label: '7-ELEVEN', icon: 'seven', tone: 'yellow', code: 'OP98210473' },
+      { id: '3', label: '全家 FamilyMart', icon: 'family', tone: 'mint', code: 'FM20485910' },
+      { id: '4', label: '全聯福利中心', icon: 'pxmart', tone: 'sky', code: 'PX88392014' }
+    ];
+
+    function renderSlotGallery() {
+      const compactCls = isSlotCompact ? 'is-compact' : '';
+      const slots = Object.entries(ICONS).map(([key, ic]) => `
+        <button type="button" class="tp-slot ${compactCls} ${activeGallerySlot === key ? 'is-active' : ''}" data-tone="${selectedPickerTone}" data-gallery-slot="${key}">
+          <span style="width:19px;height:19px;display:inline-flex;">${ic.svg}</span>
+          ${isSlotCompact ? '' : `<span style="font-size:9px;font-weight:800;line-height:1;">${ic.name}</span>`}
+        </button>
+      `).join('');
+      const addSlot = `<button type="button" class="tp-slot is-add ${compactCls}" title="新增槽位"><span style="font-size:20px;font-weight:800;line-height:1;">+</span></button>`;
+      document.getElementById('slotGallery').innerHTML = slots + addSlot;
+    }
+
+    function renderIconPickerDemo() {
+      const ic = ICONS[selectedPickerIcon] || ICONS.invoice;
+      document.getElementById('demoIconPicker').innerHTML = Object.entries(ICONS).map(([key, val]) => `
+        <button type="button" class="pick-sq-demo ${selectedPickerIcon === key ? 'is-selected' : ''}" style="${selectedPickerIcon === key ? `background:var(--tone-${selectedPickerTone});` : ''}" data-picker-key="${key}" title="${val.name}">
+          ${val.svg}
+        </button>
+      `).join('');
+
+      document.getElementById('demoColorPicker').innerHTML = CARD_TONES.map(t => `
+        <button type="button" class="tp-color-swatch ${selectedPickerTone === t.key ? 'is-selected' : ''}" style="background:var(${t.token})" data-picker-tone="${t.key}" title="${t.name}">✓</button>
+      `).join('');
+
+      document.getElementById('comboSlotPreview').innerHTML = `
+        <span class="tp-slot is-active" data-tone="${selectedPickerTone}">
+          <span style="width:19px;height:19px;display:inline-flex;">${ic.svg}</span>
+          <span style="font-size:9px;font-weight:800;line-height:1;">${ic.name}</span>
+        </span>
+      `;
+      document.getElementById('comboListIconPreview').innerHTML = `
+        <span class="list-icon-demo" style="background:var(--tone-${selectedPickerTone})">${ic.svg}</span>
+      `;
+    }
+
+    function renderWidgetDemo() {
+      const el = document.getElementById('demoKardoWidget');
+      el.classList.toggle('is-compact', widgetCompact);
+      const current = widgetEmpty ? null : WIDGET_ITEMS.find(i => i.id === widgetActiveId);
+      const barcodeHtml = current ? `
+        <div class="barcode-box-demo">
+          ${widgetCompact ? '' : `
+            <div class="barcode-header-demo">
+              <span class="barcode-label-demo">${current.label}</span>
+              <span class="barcode-code-demo">${current.code}</span>
+            </div>
+          `}
+          <div class="barcode-svg-demo" style="${widgetCompact ? 'height:38px;' : ''}">${makeBarcodeSVG(current.code)}</div>
+        </div>
+      ` : `
+        <div class="barcode-box-demo">
+          <div style="text-align:center; padding:16px 8px; font-size:12px; font-weight:700; color:var(--text-secondary);">
+            卡匣目前是空的！<br/>點一下下方「+」把常用條碼加進來
+          </div>
+        </div>
+      `;
+
+      const stripHtml = widgetEmpty
+        ? `<button type="button" class="tp-slot is-add ${widgetCompact ? 'is-compact' : ''}" id="widgetRestoreAdd">+</button>`
+        : WIDGET_ITEMS.map(item => {
+            const ic = ICONS[item.icon];
+            return `
+              <button type="button" class="tp-slot ${widgetCompact ? 'is-compact' : ''} ${item.id === widgetActiveId ? 'is-active' : ''}" data-tone="${item.tone}" data-widget-pick="${item.id}">
+                <span style="width:18px;height:18px;display:inline-flex;">${ic.svg}</span>
+                ${widgetCompact ? '' : `<span style="font-size:9px;font-weight:800;line-height:1;">${ic.name}</span>`}
+              </button>
+            `;
+          }).join('');
+
+      el.innerHTML = `${barcodeHtml}<div class="icon-strip-demo">${stripHtml}</div>`;
+    }
+
+    function renderIconsAndStaticCards() {
+      document.getElementById('listIcon1').innerHTML = ICONS.invoice.svg;
+      document.getElementById('listIcon2').innerHTML = ICONS.seven.svg;
+      document.getElementById('previewBadgeDemo').innerHTML = `<span style="width:14px;height:14px;display:inline-flex;">${ICONS.invoice.svg}</span>`;
+      document.getElementById('previewBarcodeDemo').innerHTML = makeBarcodeSVG('/7K9P2M8');
+
+      document.getElementById('iconsGrid').innerHTML = Object.entries(ICONS).map(([key, ic]) => `
+        <div class="spec-box" style="flex-direction:row; align-items:center; gap:12px;">
+          <div class="list-icon-demo" style="background:var(--surface-canvas)">${ic.svg}</div>
+          <div>
+            <div class="color-name">${ic.name}</div>
+            <div class="color-token">key: ${key} · 顏色由使用者自選</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Event Wiring
+    document.body.addEventListener('click', (e) => {
+      const copyEl = e.target.closest('[data-copy]');
+      if (copyEl) { copyText(copyEl.dataset.copy); return; }
+
+      const gallerySlot = e.target.closest('[data-gallery-slot]');
+      if (gallerySlot) { activeGallerySlot = gallerySlot.dataset.gallerySlot; renderSlotGallery(); return; }
+
+      const pickerBtn = e.target.closest('[data-picker-key]');
+      if (pickerBtn) { selectedPickerIcon = pickerBtn.dataset.pickerKey; renderIconPickerDemo(); return; }
+
+      const toneBtn = e.target.closest('[data-picker-tone]');
+      if (toneBtn) { selectedPickerTone = toneBtn.dataset.pickerTone; renderIconPickerDemo(); renderSlotGallery(); return; }
+
+      const widgetPick = e.target.closest('[data-widget-pick]');
+      if (widgetPick) { widgetActiveId = widgetPick.dataset.widgetPick; renderWidgetDemo(); return; }
+
+      if (e.target.closest('#widgetRestoreAdd')) {
+        widgetEmpty = false;
+        document.getElementById('widgetEmptyBtn').textContent = '空狀態';
+        renderWidgetDemo();
+      }
+    });
+
+    document.getElementById('slotSizeToggleBtn').addEventListener('click', (e) => {
+      isSlotCompact = !isSlotCompact;
+      e.currentTarget.textContent = isSlotCompact ? '恢復標準尺寸 (48px)' : '切換緊湊尺寸 (38px)';
+      renderSlotGallery();
+    });
+
+    document.getElementById('widgetCompactBtn').addEventListener('click', (e) => {
+      widgetCompact = !widgetCompact;
+      e.currentTarget.textContent = widgetCompact ? '標準' : '緊湊';
+      renderWidgetDemo();
+    });
+
+    document.getElementById('widgetEmptyBtn').addEventListener('click', (e) => {
+      widgetEmpty = !widgetEmpty;
+      e.currentTarget.textContent = widgetEmpty ? '恢復' : '空狀態';
+      renderWidgetDemo();
+    });
+
+    ['demoCheck1', 'demoCheck2'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        e.currentTarget.classList.toggle('is-checked');
+      });
+    });
+
+    document.getElementById('demoCodeInput').addEventListener('input', (e) => {
+      const val = (e.target.value || '').trim();
+      const isCarrier = val.startsWith('/');
+      document.getElementById('demoDetectBadge').textContent = isCarrier ? '載具 · Code 39' : '條碼 · Code 128';
+    });
+
+    const physicsBtn = document.getElementById('physicsDemoBtn');
+    const physicsReadout = document.getElementById('physicsReadout');
+    physicsBtn.addEventListener('mouseenter', () => {
+      physicsReadout.textContent = '狀態：Hover · transform: translate(-1px, -1px) · box-shadow: 3px 3px 0 #18181B';
+    });
+    physicsBtn.addEventListener('mouseleave', () => {
+      physicsReadout.textContent = '狀態：Default · transform: translate(0, 0) · box-shadow: 2px 2px 0 #18181B';
+    });
+    physicsBtn.addEventListener('mousedown', () => {
+      physicsReadout.textContent = '狀態：Active (Pressed) · transform: translate(2px, 2px) · box-shadow: none';
+    });
+    physicsBtn.addEventListener('mouseup', () => {
+      physicsReadout.textContent = '狀態：Hover · transform: translate(-1px, -1px) · box-shadow: 3px 3px 0 #18181B';
+    });
+
+    renderFoundations();
+    renderSlotGallery();
+    renderIconPickerDemo();
+    renderWidgetDemo();
+    renderIconsAndStaticCards();
+  </script>
+</body>
+</html>
