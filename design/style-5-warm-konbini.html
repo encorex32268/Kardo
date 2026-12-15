@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kardo Design 05 — Warm Konbini Craft (日系溫潤紙感)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #E8ECE4;
+      --surface-phone: #F4F5F0;
+      --surface-tint: #E5EAE1;
+      --surface-card: #FFFFFF;
+      --ink: #222F26;
+      --ink-secondary: #5B6B5F;
+      --ink-muted: #849388;
+      --moss: #3B6644;
+      --moss-soft: #DCE7DD;
+      --clay-red: #B44C43;
+      --line: rgba(34, 47, 38, 0.1);
+      --radius-phone: 40px;
+      --radius-widget: 22px;
+      --radius-squircle: 15px;
+      --font-sans: 'DM Sans', 'Noto Sans TC', -apple-system, sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 24px 28px 48px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-nav {
+      max-width: 1440px;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .nav-pill {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--line);
+      padding: 7px 14px;
+      border-radius: 999px;
+      transition: all 0.15s;
+    }
+    .nav-pill:hover { background: #FFFFFF; color: var(--ink); }
+    .nav-pill.active {
+      background: var(--moss);
+      border-color: var(--moss);
+      color: #FFFFFF;
+    }
+
+    .brief-header {
+      max-width: 1440px;
+      margin: 0 auto 28px;
+      background: var(--surface-card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brief-title h1 {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+    .brief-title p {
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .brief-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .swatches { display: flex; gap: 6px; }
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+
+    .toggle-btn {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--moss-soft);
+      color: var(--moss);
+      cursor: pointer;
+    }
+    .toggle-btn.is-empty {
+      background: var(--moss);
+      color: #FFFFFF;
+    }
+
+    .screens-grid {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .screen-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .screen-caption {
+      width: 324px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .screen-caption h2 { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .screen-caption span { font-size: 12px; color: var(--ink-muted); }
+
+    .phone {
+      width: 324px;
+      height: 668px;
+      background: var(--surface-phone);
+      border-radius: var(--radius-phone);
+      border: 8px solid #D7DDD3;
+      box-shadow: 0 18px 40px -16px rgba(34, 47, 38, 0.14);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .status-bar {
+      height: 36px;
+      padding: 10px 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .phone-body {
+      flex: 1;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .phone.homescreen {
+      background: linear-gradient(175deg, #DCE3D6 0%, #EAEEE5 55%, #E0E6DA 100%);
+    }
+
+    .home-clock {
+      padding: 16px 6px 18px;
+      color: var(--ink);
+    }
+    .home-clock .time {
+      font-size: 44px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .home-clock .date {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 6px;
+    }
+
+    /* Matte Stationery Rectangular Widget */
+    .kardo-widget {
+      background: var(--surface-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-widget);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 6px 18px rgba(34, 47, 38, 0.05);
+    }
+    .kardo-widget.in-app {
+      box-shadow: none;
+    }
+
+    .icon-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .icon-strip::-webkit-scrollbar { display: none; }
+
+    .sq-slot {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-squircle);
+      background: var(--surface-phone);
+      color: var(--ink-secondary);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sq-slot svg { width: 18px; height: 18px; }
+    .sq-slot .mini-tag {
+      font-size: 9px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .sq-slot.active {
+      background: var(--moss);
+      border-color: var(--moss);
+      color: #FFFFFF;
+    }
+
+    .sq-slot.add-slot {
+      background: transparent;
+      border: 1px dashed var(--moss);
+      color: var(--moss);
+    }
+
+    .barcode-box {
+      background: #FAFBF9;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 11px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .barcode-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .barcode-type-pill {
+      font-size: 10px;
+      background: var(--moss-soft);
+      color: var(--moss);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .barcode-svg-wrap {
+      width: 100%;
+      height: 50px;
+    }
+    .barcode-svg-wrap svg { width: 100%; height: 100%; }
+
+    .barcode-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+      margin-top: 5px;
+    }
+
+    .empty-placeholder {
+      text-align: center;
+      padding: 16px 8px;
+      color: var(--ink-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .widget-size-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin: 15px 4px 6px;
+    }
+    .kardo-widget.compact { padding: 10px 11px; gap: 8px; }
+    .kardo-widget.compact .sq-slot { width: 38px; height: 38px; border-radius: 12px; }
+    .kardo-widget.compact .sq-slot .mini-tag { display: none; }
+    .kardo-widget.compact .barcode-box { padding: 8px 10px; border-radius: 13px; }
+    .kardo-widget.compact .barcode-svg-wrap { height: 38px; }
+
+    .home-dock {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      padding: 12px 8px 4px;
+    }
+    .dock-icon {
+      height: 46px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid var(--line);
+    }
+
+    /* App Bar */
+    .app-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px 14px;
+    }
+    .app-bar h3 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .sync-chip {
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--moss-soft);
+      color: var(--moss);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .section-hint {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .calm-card {
+      margin-top: 16px;
+      background: var(--surface-card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .info-row { display: flex; justify-content: space-between; }
+    .info-row span:first-child { color: var(--ink-secondary); }
+    .info-row span:last-child { font-weight: 600; color: var(--ink); }
+
+    /* List */
+    .barcode-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-bottom: 70px;
+    }
+    .list-item {
+      background: var(--surface-card);
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .list-item:hover { background: #FAFBF9; }
+    .list-item.editing-target {
+      border-color: var(--moss);
+      background: #F8FAF7;
+    }
+
+    .list-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--surface-tint);
+      color: var(--moss);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .list-icon svg { width: 18px; height: 18px; }
+
+    .list-meta { flex: 1; min-width: 0; }
+    .list-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink-muted);
+      background: transparent;
+      color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-btn.checked {
+      background: var(--moss);
+      border-color: var(--moss);
+      color: #FFFFFF;
+    }
+
+    .fab {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--moss);
+      color: #FFFFFF;
+      border: none;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(59, 102, 68, 0.25);
+      cursor: pointer;
+    }
+
+    /* CreateEditScreen */
+    .form-block {
+      background: var(--surface-card);
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .block-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .icon-picker {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .pick-sq {
+      aspect-ratio: 1;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface-phone);
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .pick-sq svg { width: 17px; height: 17px; }
+    .pick-sq.selected {
+      background: var(--moss);
+      border-color: var(--moss);
+      color: #FFFFFF;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 7px; }
+
+    .seg-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--surface-phone);
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .seg-btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--moss);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .calm-input {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-phone);
+      color: var(--ink);
+      outline: none;
+    }
+    .calm-input:focus { border-color: var(--moss); background: #FFFFFF; }
+    .calm-input.mono { font-family: var(--font-mono); }
+
+    .preview-card {
+      background: var(--surface-tint);
+      border-radius: 17px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+    .preview-inner {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .preview-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .preview-badge-sq {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--moss);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-badge-sq svg { width: 15px; height: 15px; }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .btn-primary {
+      flex: 1;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 12px;
+      border: none;
+      background: var(--moss);
+      color: #FFFFFF;
+      cursor: pointer;
+    }
+    .btn-delete {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(180, 76, 67, 0.25);
+      background: rgba(180, 76, 67, 0.08);
+      color: var(--clay-red);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-links">
+      <a class="nav-pill" href="./index.html">← 風格總覽</a>
+      <a class="nav-pill" href="./style-1-material-expressive.html">01 Material 動態色彩</a>
+      <a class="nav-pill" href="./style-2-swiss-receipt.html">02 瑞士票據極簡</a>
+      <a class="nav-pill" href="./style-3-tactile-pop.html">03 新普普卡匣</a>
+      <a class="nav-pill" href="./style-4-oled-midnight.html">04 黑曜暗夜極速</a>
+      <a class="nav-pill active" href="./style-5-warm-konbini.html">05 日系溫潤紙感</a>
+    </div>
+  </nav>
+
+  <header class="brief-header">
+    <div class="brief-title">
+      <h1>Style 05 — Warm Konbini Craft（日系溫潤紙感）</h1>
+      <p>以抹茶燕麥色霧面紙感搭配松林深綠，低彩度、不刺眼的生活文具氣質，讓日常結帳與會員卡收納成為清爽無壓力的體驗。</p>
+    </div>
+    <div class="brief-controls">
+      <div class="swatches" title="色彩系統">
+        <span class="swatch" style="background:#F4F5F0"></span>
+        <span class="swatch" style="background:#E5EAE1"></span>
+        <span class="swatch" style="background:#FFFFFF"></span>
+        <span class="swatch" style="background:#3B6644"></span>
+        <span class="swatch" style="background:#222F26"></span>
+      </div>
+      <button id="emptyToggleBtn" class="toggle-btn" type="button">預覽預設空狀態 (+)</button>
+    </div>
+  </header>
+
+  <main class="screens-grid">
+    <!-- 1. KardoWidget -->
+    <section class="screen-col">
+      <div class="screen-caption">
+        <h2>KardoWidget</h2>
+        <span>桌面小工具情境</span>
+      </div>
+      <div class="phone homescreen">
+        <div class="status-bar">
+          <span>09:41</span>
+          <span>5G · 98%</span>
+        </div>
+        <div class="phone-body">
+          <div class="home-clock">
+            <div class="time">09:41</div>
+            <div class="date">12月15日 星期二</div>
+          </div>
+
+          <div class="kardo-widget" id="homeWidgetStandard"></div>
+
+          <div class="widget-size-label">緊湊尺寸（空間受限時收合文字）</div>
+          <div class="kardo-widget compact" id="homeWidgetCompact"></div>
+
+          <div class="home-dock">
+            <div class="dock-icon"></div>
+            <div class="dock-icon"></div>
+            <div class="dock-icon"></div>
+            <div class="dock-icon"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KardoScreen -->
+    <section class="screen-col">
+      <div class="screen-caption">
+        <h2>KardoScreen</h2>
+        <span>主畫面／小工具預覽</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar">
+          <span>09:41</span>
+          <span>5G · 98%</span>
+        </div>
+        <div class="phone-body">
+          <div class="app-bar">
+            <h3>Kardo</h3>
+            <span class="sync-chip">小工具已同步</span>
+          </div>
+          <p class="section-hint">在此預覽桌面小工具排列，輕觸「+」即可調整顯示的卡片。</p>
+
+          <div class="kardo-widget in-app" id="inAppWidgetPreview"></div>
+
+          <div class="calm-card">
+            <div class="info-row">
+              <span>桌面顯示卡片</span>
+              <span id="slotCountText">4 張</span>
+            </div>
+            <div class="info-row">
+              <span>條碼編碼</span>
+              <span id="activeFormatText">Code 39</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. KardoListScreen -->
+    <section class="screen-col">
+      <div class="screen-caption">
+        <h2>KardoListScreen</h2>
+        <span>條碼清單管理頁</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar">
+          <span>09:41</span>
+          <span>5G · 98%</span>
+        </div>
+        <div class="phone-body">
+          <div class="app-bar">
+            <h3>條碼收納夾</h3>
+            <span class="sync-chip" id="selectedBadge">已選 4 張</span>
+          </div>
+          <p class="section-hint">勾選常去店家或載具，返回後自動同步至桌面。</p>
+
+          <div class="barcode-list" id="barcodeListContainer"></div>
+
+          <button class="fab" id="fabAddBtn" type="button" title="新增條碼">+</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CreateEditScreen -->
+    <section class="screen-col">
+      <div class="screen-caption">
+        <h2>CreateEditScreen</h2>
+        <span>新增／編輯條碼頁</span>
+      </div>
+      <div class="phone">
+        <div class="status-bar">
+          <span>09:41</span>
+          <span>5G · 98%</span>
+        </div>
+        <div class="phone-body">
+          <div class="app-bar">
+            <h3 id="editorTitle">編輯條碼</h3>
+          </div>
+
+          <div class="form-block">
+            <span class="block-label">1. Icon 選擇</span>
+            <div class="icon-picker" id="iconPickerGrid"></div>
+          </div>
+
+          <div class="form-block">
+            <span class="block-label">2. 內容輸入</span>
+            <div class="field-group">
+              <div class="seg-row">
+                <button type="button" class="seg-btn active" data-cat="發票載具">發票載具</button>
+                <button type="button" class="seg-btn" data-cat="會員條碼">會員條碼</button>
+              </div>
+              <input id="inputLabel" class="calm-input" type="text" placeholder="名稱（例：手機條碼）" />
+              <input id="inputCode" class="calm-input mono" type="text" placeholder="條碼內容" />
+            </div>
+          </div>
+
+          <div class="preview-card">
+            <span class="block-label">3. 即時預覽（Preview）</span>
+            <div class="preview-inner">
+              <div class="preview-top">
+                <div class="preview-badge-sq" id="previewIconBox"></div>
+                <div>
+                  <div style="font-size:12px;font-weight:700;" id="previewTitleText">財政部手機條碼</div>
+                  <div style="font-size:10px;color:var(--ink-muted);" id="previewCatText">發票載具 · Code 39</div>
+                </div>
+              </div>
+              <div class="barcode-svg-wrap" style="height:40px;" id="previewBarcodeSvg"></div>
+              <div class="barcode-code" style="font-size:11px;" id="previewCodeText">/7K9P2M8</div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn-delete" id="btnDelete">刪除</button>
+            <button type="button" class="btn-primary" id="btnSave">儲存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ICONS = {
+      invoice: { name: '載具', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-2.5-1.5L15 21l-3-1.5L9 21l-2.5-1.5L4 21V3z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
+      seven:   { name: '7-11', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 8h8l-4.5 9"/></svg>' },
+      family:  { name: '全家', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M8 12h8M8 15.5h8"/></svg>' },
+      pxmart:  { name: '全聯', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/><path d="M3 4h2l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>' },
+      coffee:  { name: '咖啡', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a3 3 0 0 1 0 6h-1"/><path d="M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/></svg>' },
+      fuel:    { name: '中油', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="10" height="16" rx="2"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 8h4"/></svg>' }
+    };
+
+    let items = [
+      { id: '1', label: '財政部手機條碼', category: '發票載具', icon: 'invoice', code: '/7K9P2M8', format: 'Code 39', selected: true },
+      { id: '2', label: '7-ELEVEN 會員', category: '會員條碼', icon: 'seven', code: 'OP98210473', format: 'Code 128', selected: true },
+      { id: '3', label: '全家 FamilyMart', category: '會員條碼', icon: 'family', code: 'FM20485910', format: 'Code 128', selected: true },
+      { id: '4', label: '全聯福利中心', category: '會員條碼', icon: 'pxmart', code: 'PX88392014', format: 'Code 128', selected: true },
+      { id: '5', label: '中油 VIP 會員', category: '會員條碼', icon: 'fuel', code: 'CPC5519023', format: 'Code 128', selected: false }
+    ];
+
+    let activeWidgetId = '1';
+    let forceEmptyPreview = false;
+    let editorState = { id: '1', icon: 'invoice', category: '發票載具', label: '財政部手機條碼', code: '/7K9P2M8' };
+
+    function makeBarcodeSVG(codeStr) {
+      const clean = (codeStr || '/KARDO01').trim() || '/KARDO01';
+      let bars = [];
+      let x = 8;
+      bars.push(`<rect x="${x}" y="2" width="2.5" height="56" fill="#1D271F"/>`); x += 4.5;
+      bars.push(`<rect x="${x}" y="2" width="1.4" height="56" fill="#1D271F"/>`); x += 3.5;
+
+      for (let i = 0; i < Math.min(clean.length, 14); i++) {
+        const c = clean.charCodeAt(i);
+        const w1 = (c % 3 === 0) ? 3.1 : 1.5;
+        const g1 = (c % 2 === 0) ? 2.2 : 3.4;
+        const w2 = ((c >> 2) % 3 === 0) ? 2.7 : 1.4;
+        const g2 = ((c >> 1) % 2 === 0) ? 1.8 : 2.8;
+        bars.push(`<rect x="${x.toFixed(1)}" y="2" width="${w1}" height="56" fill="#1D271F"/>`);
+        x += w1 + g1;
+        bars.push(`<rect x="${x.toFixed(1)}" y="2" width="${w2}" height="56" fill="#1D271F"/>`);
+        x += w2 + g2;
+      }
+      bars.push(`<rect x="${x.toFixed(1)}" y="2" width="1.6" height="56" fill="#1D271F"/>`); x += 3.6;
+      bars.push(`<rect x="${x.toFixed(1)}" y="2" width="2.5" height="56" fill="#1D271F"/>`); x += 8;
+
+      return `<svg viewBox="0 0 ${Math.max(x, 120).toFixed(0)} 60" preserveAspectRatio="none">${bars.join('')}</svg>`;
+    }
+
+    function renderWidget(containerId, { includeAddSlot = false, hideText = false } = {}) {
+      const el = document.getElementById(containerId);
+      const selectedItems = forceEmptyPreview ? [] : items.filter(i => i.selected);
+
+      if (selectedItems.length > 0 && !selectedItems.some(i => i.id === activeWidgetId)) {
+        activeWidgetId = selectedItems[0].id;
+      }
+      const current = selectedItems.find(i => i.id === activeWidgetId) || null;
+
+      const slotsHtml = selectedItems.map(item => {
+        const ic = ICONS[item.icon] || ICONS.invoice;
+        return `
+          <button type="button" class="sq-slot ${item.id === activeWidgetId ? 'active' : ''}" data-pick-widget="${item.id}" title="${item.label}">
+            ${ic.svg}
+            <span class="mini-tag">${ic.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const addSlotHtml = includeAddSlot ? `
+        <button type="button" class="sq-slot add-slot" data-jump-list="1" title="選擇條碼">
+          <span style="font-size:20px;font-weight:500;line-height:1;">+</span>
+        </button>
+      ` : '';
+
+      const barcodeHtml = current ? `
+        <div class="barcode-box">
+          ${hideText ? '' : `
+            <div class="barcode-header">
+              <span>${current.label}</span>
+              <span class="barcode-type-pill">${current.category}</span>
+            </div>
+          `}
+          <div class="barcode-svg-wrap">${makeBarcodeSVG(current.code)}</div>
+          ${hideText ? '' : `<div class="barcode-code">${current.code}</div>`}
+        </div>
+      ` : `
+        <div class="barcode-box">
+          <div class="empty-placeholder">尚未放入任何卡片<br/>輕觸上方「+」從收納夾勾選</div>
+        </div>
+      `;
+
+      el.innerHTML = `<div class="icon-strip">${slotsHtml}${addSlotHtml}</div>${barcodeHtml}`;
+    }
+
+    function renderList() {
+      const container = document.getElementById('barcodeListContainer');
+      const selectedCount = items.filter(i => i.selected).length;
+      document.getElementById('selectedBadge').textContent = `已選 ${selectedCount} 張`;
+      document.getElementById('slotCountText').textContent = forceEmptyPreview ? '0 張 (空狀態)' : `${selectedCount} 張`;
+
+      const activeItem = items.find(i => i.id === activeWidgetId);
+      document.getElementById('activeFormatText').textContent = activeItem ? activeItem.format : '—';
+
+      container.innerHTML = items.map(item => {
+        const ic = ICONS[item.icon] || ICONS.invoice;
+        return `
+          <div class="list-item ${editorState.id === item.id ? 'editing-target' : ''}" data-edit-id="${item.id}">
+            <div class="list-icon">${ic.svg}</div>
+            <div class="list-meta">
+              <div class="list-title">${item.label}</div>
+              <div class="list-sub">${item.category} · ${item.code}</div>
+            </div>
+            <button type="button" class="check-btn ${item.selected ? 'checked' : ''}" data-toggle-id="${item.id}">✓</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderEditor() {
+      document.getElementById('editorTitle').textContent = editorState.id ? '編輯條碼' : '新增條碼';
+      document.getElementById('btnDelete').style.display = editorState.id ? 'block' : 'none';
+
+      document.getElementById('iconPickerGrid').innerHTML = Object.entries(ICONS).map(([key, val]) => `
+        <button type="button" class="pick-sq ${editorState.icon === key ? 'selected' : ''}" data-icon-key="${key}" title="${val.name}">
+          ${val.svg}
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === editorState.category);
+      });
+
+      const labelInput = document.getElementById('inputLabel');
+      const codeInput = document.getElementById('inputCode');
+      if (document.activeElement !== labelInput) labelInput.value = editorState.label;
+      if (document.activeElement !== codeInput) codeInput.value = editorState.code;
+
+      updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const ic = ICONS[editorState.icon] || ICONS.invoice;
+      const fmt = editorState.category === '發票載具' ? 'Code 39' : 'Code 128';
+      document.getElementById('previewIconBox').innerHTML = ic.svg;
+      document.getElementById('previewTitleText').textContent = editorState.label || '未命名條碼';
+      document.getElementById('previewCatText').textContent = `${editorState.category} · ${fmt}`;
+      document.getElementById('previewBarcodeSvg').innerHTML = makeBarcodeSVG(editorState.code);
+      document.getElementById('previewCodeText').textContent = editorState.code || '/KARDO01';
+    }
+
+    function renderAll() {
+      renderWidget('homeWidgetStandard', { includeAddSlot: false, hideText: false });
+      renderWidget('homeWidgetCompact', { includeAddSlot: false, hideText: true });
+      renderWidget('inAppWidgetPreview', { includeAddSlot: true, hideText: false });
+      renderList();
+      renderEditor();
+    }
+
+    document.body.addEventListener('click', (e) => {
+      const widgetBtn = e.target.closest('[data-pick-widget]');
+      if (widgetBtn) { activeWidgetId = widgetBtn.dataset.pickWidget; renderAll(); return; }
+
+      const jumpBtn = e.target.closest('[data-jump-list]');
+      if (jumpBtn && forceEmptyPreview) {
+        forceEmptyPreview = false;
+        document.getElementById('emptyToggleBtn').classList.remove('is-empty');
+        renderAll();
+        return;
+      }
+
+      const toggleBtn = e.target.closest('[data-toggle-id]');
+      if (toggleBtn) {
+        e.stopPropagation();
+        const target = items.find(i => i.id === toggleBtn.dataset.toggleId);
+        if (target) {
+          target.selected = !target.selected;
+          forceEmptyPreview = false;
+          document.getElementById('emptyToggleBtn').classList.remove('is-empty');
+          renderAll();
+        }
+        return;
+      }
+
+      const editRow = e.target.closest('[data-edit-id]');
+      if (editRow) {
+        const target = items.find(i => i.id === editRow.dataset.editId);
+        if (target) {
+          editorState = { id: target.id, icon: target.icon, category: target.category, label: target.label, code: target.code };
+          renderAll();
+        }
+        return;
+      }
+
+      const iconPick = e.target.closest('[data-icon-key]');
+      if (iconPick) { editorState.icon = iconPick.dataset.iconKey; renderEditor(); return; }
+
+      const catBtn = e.target.closest('.seg-btn');
+      if (catBtn) { editorState.category = catBtn.dataset.cat; renderEditor(); return; }
+    });
+
+    document.getElementById('emptyToggleBtn').addEventListener('click', (e) => {
+      forceEmptyPreview = !forceEmptyPreview;
+      e.currentTarget.classList.toggle('is-empty', forceEmptyPreview);
+      e.currentTarget.textContent = forceEmptyPreview ? '恢復已配置狀態' : '預覽預設空狀態 (+)';
+      renderAll();
+    });
+
+    document.getElementById('fabAddBtn').addEventListener('click', () => {
+      editorState = { id: null, icon: 'coffee', category: '會員條碼', label: '星巴克隨行卡', code: 'SBX7739102' };
+      renderAll();
+    });
+
+    document.getElementById('inputLabel').addEventListener('input', (e) => { editorState.label = e.target.value; updateLivePreview(); });
+    document.getElementById('inputCode').addEventListener('input', (e) => { editorState.code = e.target.value; updateLivePreview(); });
+
+    document.getElementById('btnSave').addEventListener('click', () => {
+      const fmt = editorState.category === '發票載具' ? 'Code 39' : 'Code 128';
+      if (editorState.id) {
+        const idx = items.findIndex(i => i.id === editorState.id);
+        if (idx >= 0) items[idx] = { ...items[idx], icon: editorState.icon, category: editorState.category, label: editorState.label || '未命名', code: editorState.code || '/0000000', format: fmt };
+      } else {
+        const newId = String(Date.now());
+        items.push({ id: newId, icon: editorState.icon, category: editorState.category, label: editorState.label || '新條碼', code: editorState.code || '/0000000', format: fmt, selected: true });
+        editorState.id = newId;
+        activeWidgetId = newId;
+      }
+      forceEmptyPreview = false;
+      document.getElementById('emptyToggleBtn').classList.remove('is-empty');
+      renderAll();
+    });
+
+    document.getElementById('btnDelete').addEventListener('click', () => {
+      if (!editorState.id || items.length <= 1) return;
+      items = items.filter(i => i.id !== editorState.id);
+      const first = items[0];
+      editorState = { id: first.id, icon: first.icon, category: first.category, label: first.label, code: first.code };
+      activeWidgetId = first.id;
+      renderAll();
+    });
+
+    if (window.self !== window.top) {
+      document.querySelector('.top-nav').style.display = 'none';
+    }
+    renderAll();
+  </script>
+</body>
+</html>

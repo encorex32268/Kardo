@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kardo — 5 種初始視覺風格總覽 (Design Proposals)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F3F4F6;
+      --card: #FFFFFF;
+      --ink: #111827;
+      --ink-secondary: #4B5563;
+      --ink-muted: #6B7280;
+      --line: #E5E7EB;
+      --font-sans: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 36px 28px 64px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      margin-bottom: 32px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .hero h1 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      max-width: 720px;
+      line-height: 1.6;
+    }
+
+    .spec-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .spec-tag {
+      font-size: 12px;
+      font-weight: 600;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--ink-secondary);
+    }
+
+    /* 5 Style Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 18px;
+      margin-bottom: 36px;
+    }
+
+    .style-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .style-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 32px -12px rgba(17, 24, 39, 0.12);
+    }
+
+    /* Mini Widget Visual Thumbnail per Style */
+    .mini-stage {
+      height: 138px;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-widget {
+      width: 100%;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mini-row {
+      display: flex;
+      gap: 6px;
+    }
+    .mini-sq {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .mini-bar {
+      height: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+    }
+    .fake-bars {
+      width: 100%;
+      height: 20px;
+      background: repeating-linear-gradient(
+        90deg,
+        #111 0px, #111 2px,
+        transparent 2px, transparent 5px,
+        #111 5px, #111 8px,
+        transparent 8px, transparent 10px,
+        #111 10px, #111 11px,
+        transparent 11px, transparent 15px
+      );
+    }
+
+    /* Style 1 Mini */
+    .s1-stage { background: linear-gradient(145deg, #CEDDFB, #E8EFFD); }
+    .s1-stage .mini-widget { background: #F7F9FE; border-radius: 16px; }
+    .s1-stage .mini-sq { background: #E9EFFB; color: #515B70; border-radius: 10px; }
+    .s1-stage .mini-sq.on { background: #2152CC; color: #FFF; }
+    .s1-stage .mini-bar { background: #FFF; border-radius: 11px; }
+
+    /* Style 2 Mini */
+    .s2-stage { background: #E4E4E0; }
+    .s2-stage .mini-widget { background: #FFF; border: 1.5px solid #121212; border-radius: 9px; padding: 0; overflow: hidden; gap: 0; }
+    .s2-stage .mini-row { padding: 7px 9px; background: #F0F0EE; border-bottom: 1px dashed #CCC; }
+    .s2-stage .mini-sq { background: #FFF; border: 1px solid #D0D0CC; border-radius: 6px; position: relative; }
+    .s2-stage .mini-sq.on { background: #121212; color: #FFF; border-color: #121212; }
+    .s2-stage .mini-sq.on::after { content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: #E5391A; }
+    .s2-stage .mini-bar { background: #FFF; padding: 8px 10px; }
+
+    /* Style 3 Mini */
+    .s3-stage { background: #C7D2FE; }
+    .s3-stage .mini-widget { background: #FFFDF7; border: 2px solid #18181B; box-shadow: 3px 3px 0 #18181B; border-radius: 14px; }
+    .s3-stage .mini-sq { background: #FFF; border: 1.5px solid #18181B; box-shadow: 1.5px 1.5px 0 #18181B; border-radius: 8px; }
+    .s3-stage .mini-sq.on { background: #FFD43B; }
+    .s3-stage .mini-bar { background: #FFF; border: 1.5px solid #18181B; border-radius: 10px; }
+
+    /* Style 4 Mini */
+    .s4-stage { background: radial-gradient(circle at 20% 20%, #1C3150, #090D14); }
+    .s4-stage .mini-widget { background: #161C26; border: 1px solid #283244; border-radius: 15px; }
+    .s4-stage .mini-sq { background: #1E2634; color: #94A3B8; border-radius: 9px; }
+    .s4-stage .mini-sq.on { background: rgba(56,189,248,0.16); color: #38BDF8; border: 1px solid #38BDF8; }
+    .s4-stage .mini-bar { background: #FFFFFF; border-radius: 10px; }
+
+    /* Style 5 Mini */
+    .s5-stage { background: #DFE6DA; }
+    .s5-stage .mini-widget { background: #FFFFFF; border: 1px solid rgba(34,47,38,0.1); border-radius: 15px; }
+    .s5-stage .mini-sq { background: #F4F5F0; color: #5B6B5F; border-radius: 9px; border: 1px solid rgba(34,47,38,0.08); }
+    .s5-stage .mini-sq.on { background: #3B6644; color: #FFFFFF; }
+    .s5-stage .mini-bar { background: #FAFBF9; border: 1px solid rgba(34,47,38,0.08); border-radius: 10px; }
+
+    .card-body h2 {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .card-body p {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .sw {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-preview, .btn-open {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #F9FAFB;
+      color: var(--ink);
+      transition: all 0.14s;
+    }
+    .btn-preview:hover { background: #EEF2FF; border-color: #C7D2FE; }
+    .btn-open {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+    .btn-open:hover { opacity: 0.9; }
+
+    /* Embedded Live Viewer */
+    .live-viewer {
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px -20px rgba(17, 24, 39, 0.12);
+    }
+
+    .viewer-bar {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #FAFAFA;
+    }
+
+    .viewer-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .v-tab {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #FFFFFF;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .v-tab.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .viewer-frame {
+      width: 100%;
+      height: 920px;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1>Kardo — 5 種初始 App 與桌面小工具視覺提案</h1>
+        <p>依據 <code>KardoSpec.md</code> 設計，每套提案皆完整包含 <strong>KardoWidget（桌面長方形小工具，支援緊湊與標準尺寸）</strong>、<strong>KardoScreen（所見即所得預覽與「+」空狀態）</strong>、<strong>KardoListScreen（清單勾選與 FAB）</strong> 與 <strong>CreateEditScreen（Icon → 輸入 → 即時預覽）</strong>，且可直接互動點擊測試。</p>
+      </div>
+      <div class="spec-tags">
+        <span class="spec-tag">圓角四方形水平列表</span>
+        <span class="spec-tag">發票載具 + 會員條碼</span>
+        <span class="spec-tag">App 與桌面小工具同步</span>
+      </div>
+    </header>
+
+    <section class="cards-grid">
+      <!-- Style 01 -->
+      <article class="style-card">
+        <div class="mini-stage s1-stage">
+          <div class="mini-widget">
+            <div class="mini-row">
+              <div class="mini-sq on">載</div>
+              <div class="mini-sq">7</div>
+              <div class="mini-sq">全</div>
+              <div class="mini-sq">+</div>
+            </div>
+            <div class="mini-bar"><div class="fake-bars"></div></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2>01 · Material 動態色彩</h2>
+          <p>原生 Android 16 Tonal 色階與圓角四方形柔化設計，無重陰影負擔，最貼近系統原生 Glance 小工具質感。</p>
+        </div>
+        <div class="swatches">
+          <span class="sw" style="background:#F7F9FE"></span>
+          <span class="sw" style="background:#E9EFFB"></span>
+          <span class="sw" style="background:#D5E2FF"></span>
+          <span class="sw" style="background:#2152CC"></span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-preview" type="button" data-src="./style-1-material-expressive.html">下方預覽</button>
+          <a class="btn-open" href="./style-1-material-expressive.html">獨立開啟</a>
+        </div>
+      </article>
+
+      <!-- Style 02 -->
+      <article class="style-card">
+        <div class="mini-stage s2-stage">
+          <div class="mini-widget">
+            <div class="mini-row">
+              <div class="mini-sq on">載</div>
+              <div class="mini-sq">7</div>
+              <div class="mini-sq">全</div>
+              <div class="mini-sq">+</div>
+            </div>
+            <div class="mini-bar"><div class="fake-bars"></div></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2>02 · 瑞士票據極簡</h2>
+          <p>靈感取自熱感應發票與機能工具：俐落 1px 黑線框架、票據撕線分隔與單點掃描雷射紅，極致純粹俐落。</p>
+        </div>
+        <div class="swatches">
+          <span class="sw" style="background:#FFFFFF"></span>
+          <span class="sw" style="background:#F0F0EE"></span>
+          <span class="sw" style="background:#121212"></span>
+          <span class="sw" style="background:#E5391A"></span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-preview" type="button" data-src="./style-2-swiss-receipt.html">下方預覽</button>
+          <a class="btn-open" href="./style-2-swiss-receipt.html">獨立開啟</a>
+        </div>
+      </article>
+
+      <!-- Style 03 -->
+      <article class="style-card" style="border: 2px solid #18181B; box-shadow: 4px 4px 0 #18181B;">
+        <div class="mini-stage s3-stage">
+          <div class="mini-widget">
+            <div class="mini-bar"><div class="fake-bars"></div></div>
+            <div class="mini-row">
+              <div class="mini-sq on" style="background:#FDA4AF">載</div>
+              <div class="mini-sq" style="background:#FFD43B">7</div>
+              <div class="mini-sq" style="background:#6EE7B7">全</div>
+              <div class="mini-sq">+</div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2>★ 03 · 新普普實體卡匣（選定版）</h2>
+          <p>已更新為「上條碼、下選單」配置：移除分類 Tag、右上角顯示條碼內容，新增時直接依前導「/」自動判斷載具。</p>
+        </div>
+        <div class="swatches">
+          <span class="sw" style="background:#FFFDF7"></span>
+          <span class="sw" style="background:#FFD43B"></span>
+          <span class="sw" style="background:#6EE7B7"></span>
+          <span class="sw" style="background:#18181B"></span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-preview" type="button" data-src="./style-3-tactile-pop.html">下方預覽</button>
+          <a class="btn-open" href="./style-3-tactile-pop.html">獨立開啟</a>
+        </div>
+      </article>
+
+      <!-- Style 04 -->
+      <article class="style-card">
+        <div class="mini-stage s4-stage">
+          <div class="mini-widget">
+            <div class="mini-row">
+              <div class="mini-sq on">載</div>
+              <div class="mini-sq">7</div>
+              <div class="mini-sq">全</div>
+              <div class="mini-sq">+</div>
+            </div>
+            <div class="mini-bar"><div class="fake-bars"></div></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2>04 · 黑曜暗夜極速</h2>
+          <p>專為深色模式愛好者與夜間結帳設計：低眩光深灰黑介面搭配「高反差純白光學掃描窗」，護眼且保證好掃。</p>
+        </div>
+        <div class="swatches">
+          <span class="sw" style="background:#0D1117"></span>
+          <span class="sw" style="background:#161C26"></span>
+          <span class="sw" style="background:#38BDF8"></span>
+          <span class="sw" style="background:#FFFFFF"></span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-preview" type="button" data-src="./style-4-oled-midnight.html">下方預覽</button>
+          <a class="btn-open" href="./style-4-oled-midnight.html">獨立開啟</a>
+        </div>
+      </article>
+
+      <!-- Style 05 -->
+      <article class="style-card">
+        <div class="mini-stage s5-stage">
+          <div class="mini-widget">
+            <div class="mini-row">
+              <div class="mini-sq on">載</div>
+              <div class="mini-sq">7</div>
+              <div class="mini-sq">全</div>
+              <div class="mini-sq">+</div>
+            </div>
+            <div class="mini-bar"><div class="fake-bars"></div></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <h2>05 · 日系溫潤紙感</h2>
+          <p>抹茶燕麥霧面底色結合松林深綠，如日系生活文具般溫和沉穩，把繁雜的會員與發票載具收納成清爽日常。</p>
+        </div>
+        <div class="swatches">
+          <span class="sw" style="background:#F4F5F0"></span>
+          <span class="sw" style="background:#E5EAE1"></span>
+          <span class="sw" style="background:#3B6644"></span>
+          <span class="sw" style="background:#222F26"></span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-preview" type="button" data-src="./style-5-warm-konbini.html">下方預覽</button>
+          <a class="btn-open" href="./style-5-warm-konbini.html">獨立開啟</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Live Interactive Preview Stage -->
+    <section class="live-viewer" id="liveViewerSection">
+      <div class="viewer-bar">
+        <div class="viewer-tabs">
+          <button class="v-tab" type="button" data-src="./style-1-material-expressive.html">01 Material 動態色彩</button>
+          <button class="v-tab" type="button" data-src="./style-2-swiss-receipt.html">02 瑞士票據極簡</button>
+          <button class="v-tab active" type="button" data-src="./style-3-tactile-pop.html">★ 03 新普普實體卡匣</button>
+          <button class="v-tab" type="button" data-src="./style-4-oled-midnight.html">04 黑曜暗夜極速</button>
+          <button class="v-tab" type="button" data-src="./style-5-warm-konbini.html">05 日系溫潤紙感</button>
+        </div>
+        <a id="directLink" href="./style-3-tactile-pop.html" style="font-size:12px;font-weight:700;color:var(--ink-secondary);text-decoration:none;">在新分頁檢視目前風格 ↗</a>
+      </div>
+      <iframe id="previewFrame" class="viewer-frame" src="./style-3-tactile-pop.html" title="Kardo Style Live Preview"></iframe>
+    </section>
+  </div>
+
+  <script>
+    const frame = document.getElementById('previewFrame');
+    const directLink = document.getElementById('directLink');
+    const tabs = document.querySelectorAll('.v-tab');
+
+    function switchStyle(src, shouldScroll = false) {
+      frame.src = src;
+      directLink.href = src;
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.src === src));
+      if (shouldScroll) {
+        document.getElementById('liveViewerSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => switchStyle(tab.dataset.src, false));
+    });
+
+    document.querySelectorAll('.btn-preview').forEach(btn => {
+      btn.addEventListener('click', () => switchStyle(btn.dataset.src, true));
+    });
+  </script>
+</body>
+</html>
