@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.convention.android.library.compose)
+}
+
+dependencies {
+    implementation(projects.core.domain)
+    implementation(projects.core.data)
+    implementation(projects.core.database)
+    implementation(projects.core.designsystem)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+}

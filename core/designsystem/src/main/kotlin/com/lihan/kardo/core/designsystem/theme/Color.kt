@@ -1,4 +1,4 @@
-package com.lihan.kardo.ui.theme
+package com.lihan.kardo.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 

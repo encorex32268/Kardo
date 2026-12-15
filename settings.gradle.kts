@@ -1,4 +1,8 @@
+rootProject.name = "Kardo"
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -22,5 +26,13 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Kardo"
 include(":app")
+include(":core:domain")
+include(":core:data")
+include(":core:database")
+include(":core:presentation")
+include(":core:designsystem")
+include(":feature:barcode:domain")
+include(":feature:barcode:data")
+include(":feature:barcode:presentation")
+include(":feature:widget")
