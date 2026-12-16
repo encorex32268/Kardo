@@ -67,11 +67,34 @@
 
 ### 2.3 Semantic Mapping（語意對應與對比度規範）
 
-- **文字必須全部使用深墨色系**：在所有 10 種糖果色上，禁止使用白色文字，一律使用 `--text-primary (#18181B)` 以維持極高可讀性。
-- **文字層級**：
+- **文字必須全部使用深墨色系**：在所有 10 種糖果色上，禁止使用白色文字，一律使用 `--text-on-candy (#18181B)` 以維持極高可讀性。
+- **文字層級（Light Mode）**：
   - 主標題／元件文字：`#18181B`
   - 說明文字／副標：`#52525B`
   - Placeholder／停用文字：`#A1A1AA`
+
+### 2.4 Dark Mode 語意色票與掃描優先不變量
+
+> 深色模式（深色實體卡匣）維持高辨識糖果色與實體硬陰影，同時嚴守**掃描優先不變量**：
+
+| 語意角色 | Light Mode | Dark Mode | 備註 |
+| :--- | :--- | :--- | :--- |
+| `surface.page` | `#F6F0DF` | `#141316` | 全頁背景底色 |
+| `surface.canvas` | `#FFFDF7` | `#1C1B20` | 小工具／輸入框底色 |
+| `surface.elevated` | `#FFFFFF` | `#27262C` | 列表卡片、未選中槽位 |
+| `surface.muted` | `#F4F4F5` | `#323138` | 虛線新增槽位底色 |
+| `surface.disabled` | `#E4E4E7` | `#2E2D33` | 禁用元件底色 |
+| `surface.focus` / `editing` | `#FEF9C3` | `#3B341E` | Focus 與編輯中淡底 |
+| `surface.barcode` | `#FFFFFF` | `#FFFFFF` | **不變量**：深色模式仍強制純白底 |
+| `text.primary` | `#18181B` | `#FAF7F0` | 主文字 |
+| `text.secondary` | `#52525B` | `#B4B4BC` | 次要說明文字 |
+| `text.muted` | `#A1A1AA` | `#71717A` | Placeholder / 禁用文字 |
+| `text.onCandy` | `#18181B` | `#18181B` | **不變量**：10 色糖果色上固定深墨字 |
+| `text.barcode` | `#18181B` | `#18181B` | **不變量**：條碼線條與文字固定深墨 |
+| `border` | `#18181B` | `#FAF7F0` | 實線邊框 |
+| `borderDisabled` | `#A1A1AA` | `#52525B` | 禁用邊框 |
+| `shadow` | `#18181B` | `#000000` | 零模糊實心硬陰影 |
+| `accent.*Tint` | `100` 淡底 | `#3B341E` / `#16362A` / `#1A2F4A` / `#421D24` / `#322147` | 深色模式強調色淡底 |
 
 ---
 

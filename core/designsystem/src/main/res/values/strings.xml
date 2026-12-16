@@ -1,0 +1,35 @@
+<resources>
+    <!-- Card Icons -->
+    <string name="card_icon_invoice">載具</string>
+    <string name="card_icon_seven_eleven">7-11</string>
+    <string name="card_icon_family_mart">全家</string>
+    <string name="card_icon_px_mart">全聯</string>
+    <string name="card_icon_coffee">咖啡</string>
+    <string name="card_icon_fuel">中油</string>
+
+    <!-- Card Tones -->
+    <string name="card_tone_yellow">亮黃</string>
+    <string name="card_tone_peach">蜜桃橘</string>
+    <string name="card_tone_coral">珊瑚粉</string>
+    <string name="card_tone_pink">莓果粉</string>
+    <string name="card_tone_lilac">丁香紫</string>
+    <string name="card_tone_sky">天空藍</string>
+    <string name="card_tone_aqua">水藍</string>
+    <string name="card_tone_mint">薄荷綠</string>
+    <string name="card_tone_lime">萊姆綠</string>
+    <string name="card_tone_cloud">雲霧灰</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_back">返回</string>
+    <string name="cd_add">新增</string>
+    <string name="cd_check">已選取</string>
+    <string name="cd_delete">刪除</string>
+    <string name="cd_edit">編輯</string>
+    <string name="cd_close">關閉</string>
+    <string name="cd_sync">同步狀態</string>
+    <string name="cd_add_slot">新增槽位</string>
+    <string name="cd_color_selected">已選擇此顏色</string>
+    <string name="cd_color_swatch">選擇卡片顏色：%1$s</string>
+    <string name="cd_checkbox_checked">已勾選</string>
+    <string name="cd_checkbox_unchecked">未勾選</string>
+</resources>
