@@ -30,7 +30,7 @@ import com.lihan.kardo.core.designsystem.theme.KardoTheme
 fun BarcodeCanvas(
     modules: BooleanArray,
     modifier: Modifier = Modifier,
-    barHeight: Dp = 64.dp
+    barHeight: Dp = 50.dp
 ) {
     val barColor = KardoTheme.colors.textBarcode
     val backgroundColor = KardoTheme.colors.surfaceBarcode
@@ -74,7 +74,7 @@ fun BarcodeDisplayCard(
     code: String,
     modules: BooleanArray,
     modifier: Modifier = Modifier,
-    barcodeHeight: Dp = 64.dp,
+    barcodeHeight: Dp = 50.dp,
     onClick: (() -> Unit)? = null
 ) {
     val colors = KardoTheme.colors

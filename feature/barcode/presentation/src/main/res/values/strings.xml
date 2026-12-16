@@ -44,7 +44,6 @@
 
     <!-- Barcode Preview -->
     <string name="barcode_preview_title">條碼預覽</string>
-    <string name="barcode_preview_brightness_hint">已自動調高螢幕亮度以利掃描</string>
     <string name="barcode_preview_not_found_title">找不到此條碼</string>
     <string name="barcode_preview_not_found_subtitle">此條碼可能已被刪除或無效，請返回重新選擇。</string>
     <string name="barcode_preview_back_action">返回</string>

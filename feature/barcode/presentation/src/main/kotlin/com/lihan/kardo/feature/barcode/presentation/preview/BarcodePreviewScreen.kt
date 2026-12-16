@@ -118,35 +118,15 @@ fun BarcodePreviewScreen(
                 }
 
                 else -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xl),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    KardoCard(
+                        variant = KardoCardVariant.WidgetContainer,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        KardoCard(
-                            variant = KardoCardVariant.WidgetContainer,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            BarcodeDisplayCard(
-                                title = state.title,
-                                code = state.code,
-                                modules = state.barcodeModules,
-                                barcodeHeight = 120.dp
-                            )
-                        }
-
-                        KardoCard(
-                            variant = KardoCardVariant.DeckNote,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = stringResource(R.string.barcode_preview_brightness_hint),
-                                style = typography.bodyLead,
-                                color = colors.textOnCandy,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+                        BarcodeDisplayCard(
+                            title = state.title,
+                            code = state.code,
+                            modules = state.barcodeModules
+                        )
                     }
                 }
             }
