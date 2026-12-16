@@ -1,0 +1,91 @@
+package com.lihan.kardo.feature.barcode.presentation.home
+
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEmpty
+import assertk.assertions.isNull
+import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class KardoHomeViewModelTest {
+
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun sampleItem(id: String, code: String, selected: Boolean = true) = BarcodeItem(
+        id = id,
+        title = id,
+        code = code,
+        icon = BarcodeIconKey.INVOICE,
+        tone = BarcodeToneKey.YELLOW,
+        isSelectedForWidget = selected,
+        createdAtEpochMillis = 100L
+    )
+
+    @Test
+    fun `empty selected list yields empty slots and null activeSlot`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(sampleItem(id = "1", code = "/7K9P2M8", selected = false))
+        )
+        val viewModel = KardoHomeViewModel(repository, ZxingBarcodeMatrixEncoder())
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.slots).isEmpty()
+        assertThat(viewModel.state.value.activeSlot).isNull()
+    }
+
+    @Test
+    fun `selecting slot updates activeSlot and falls back when active slot is unselected`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(
+                sampleItem(id = "1", code = "/7K9P2M8", selected = true),
+                sampleItem(id = "2", code = "OP98210473", selected = true)
+            )
+        )
+        val viewModel = KardoHomeViewModel(repository, ZxingBarcodeMatrixEncoder())
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.slots.map { it.id }).containsExactly("1", "2")
+        assertThat(viewModel.state.value.activeSlot?.id).isEqualTo("1")
+        assertThat(viewModel.state.value.activeBarcodeModules.toList()).isNotEmpty()
+
+        viewModel.onAction(KardoHomeAction.OnSelectSlot("2"))
+        assertThat(viewModel.state.value.activeSlot?.id).isEqualTo("2")
+
+        repository.setSelectedForWidget("2", false)
+        assertThat(viewModel.state.value.activeSlot?.id).isEqualTo("1")
+    }
+
+    @Test
+    fun `add slot click emits NavigateToList event`() = runTest {
+        val viewModel = KardoHomeViewModel(FakeBarcodeRepository(), ZxingBarcodeMatrixEncoder())
+        viewModel.onAction(KardoHomeAction.OnAddSlotClick)
+        assertThat(viewModel.events.first()).isEqualTo(KardoHomeEvent.NavigateToList)
+    }
+}

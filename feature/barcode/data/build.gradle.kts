@@ -9,4 +9,6 @@ dependencies {
     implementation(projects.feature.barcode.domain)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.assertk)
 }

@@ -13,8 +13,8 @@ import com.lihan.kardo.core.designsystem.R
  * Centralized icon accessor for the Kardo design system.
  */
 object KardoIcons {
-    val Add: ImageVector
-        @Composable get() = ImageVector.vectorResource(R.drawable.ic_add)
+    val Add: Painter
+        @Composable get() = painterResource(R.drawable.ic_add)
 
     val Check: Painter
         @Composable get() = painterResource(R.drawable.ic_check)

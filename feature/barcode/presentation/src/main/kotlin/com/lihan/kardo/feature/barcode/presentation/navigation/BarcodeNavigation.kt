@@ -1,16 +1,12 @@
 package com.lihan.kardo.feature.barcode.presentation.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
-import androidx.navigation.toRoute
+import com.lihan.kardo.feature.barcode.presentation.createedit.CreateEditRoot
+import com.lihan.kardo.feature.barcode.presentation.home.KardoHomeRoot
+import com.lihan.kardo.feature.barcode.presentation.list.KardoListRoot
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,44 +26,31 @@ fun NavGraphBuilder.barcodeGraph(
 ) {
     navigation<BarcodeGraphRoute>(startDestination = KardoHomeRoute) {
         composable<KardoHomeRoute> {
-            KardoScreenPlaceholder()
+            KardoHomeRoot(
+                onNavigateToList = {
+                    navController.navigate(KardoListRoute)
+                }
+            )
         }
         composable<KardoListRoute> {
-            KardoListScreenPlaceholder()
+            KardoListRoot(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToCreate = {
+                    navController.navigate(CreateEditRoute(barcodeId = null))
+                },
+                onNavigateToEdit = { barcodeId ->
+                    navController.navigate(CreateEditRoute(barcodeId = barcodeId))
+                }
+            )
         }
-        composable<CreateEditRoute> { backStackEntry ->
-            val route: CreateEditRoute = backStackEntry.toRoute()
-            CreateEditScreenPlaceholder(barcodeId = route.barcodeId)
+        composable<CreateEditRoute> {
+            CreateEditRoot(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
         }
-    }
-}
-
-@Composable
-private fun KardoScreenPlaceholder() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "Kardo")
-    }
-}
-
-@Composable
-private fun KardoListScreenPlaceholder() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "Kardo List")
-    }
-}
-
-@Composable
-private fun CreateEditScreenPlaceholder(barcodeId: String?) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = if (barcodeId == null) "Create Barcode" else "Edit Barcode: $barcodeId")
     }
 }
