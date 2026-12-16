@@ -115,4 +115,28 @@ class CreateEditViewModelTest {
         assertThat(repository.currentItems).isEmpty()
         assertThat(viewModel.events.first()).isEqualTo(CreateEditEvent.NavigateBack)
     }
+
+    @Test
+    fun `icon picker sheet opens, dismisses, and closes automatically on icon selection`() = runTest {
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+        )
+
+        assertThat(viewModel.state.value.showIconPickerSheet).isFalse()
+
+        viewModel.onAction(CreateEditAction.OnOpenIconPicker)
+        assertThat(viewModel.state.value.showIconPickerSheet).isTrue()
+
+        viewModel.onAction(CreateEditAction.OnDismissIconPicker)
+        assertThat(viewModel.state.value.showIconPickerSheet).isFalse()
+
+        viewModel.onAction(CreateEditAction.OnOpenIconPicker)
+        assertThat(viewModel.state.value.showIconPickerSheet).isTrue()
+
+        viewModel.onAction(CreateEditAction.OnIconSelect(KardoCardIcon.Dumbbell))
+        assertThat(viewModel.state.value.selectedIcon).isEqualTo(KardoCardIcon.Dumbbell)
+        assertThat(viewModel.state.value.showIconPickerSheet).isFalse()
+    }
 }

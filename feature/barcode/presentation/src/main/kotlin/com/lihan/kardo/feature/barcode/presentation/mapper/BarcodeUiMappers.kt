@@ -15,6 +15,24 @@ fun BarcodeIconKey.toCardIcon(): KardoCardIcon = when (this) {
     BarcodeIconKey.PX_MART -> KardoCardIcon.PxMart
     BarcodeIconKey.COFFEE -> KardoCardIcon.Coffee
     BarcodeIconKey.FUEL -> KardoCardIcon.Fuel
+    BarcodeIconKey.SHOPPING_BAG -> KardoCardIcon.ShoppingBag
+    BarcodeIconKey.SUPERMARKET -> KardoCardIcon.Supermarket
+    BarcodeIconKey.STORE -> KardoCardIcon.Store
+    BarcodeIconKey.TAG -> KardoCardIcon.Tag
+    BarcodeIconKey.UTENSILS -> KardoCardIcon.Utensils
+    BarcodeIconKey.CUP_SODA -> KardoCardIcon.CupSoda
+    BarcodeIconKey.CAKE -> KardoCardIcon.Cake
+    BarcodeIconKey.CAR -> KardoCardIcon.Car
+    BarcodeIconKey.TRAIN -> KardoCardIcon.Train
+    BarcodeIconKey.BIKE -> KardoCardIcon.Bike
+    BarcodeIconKey.PILL -> KardoCardIcon.Pill
+    BarcodeIconKey.HEART -> KardoCardIcon.Heart
+    BarcodeIconKey.DUMBBELL -> KardoCardIcon.Dumbbell
+    BarcodeIconKey.PAW_PRINT -> KardoCardIcon.PawPrint
+    BarcodeIconKey.FILM -> KardoCardIcon.Film
+    BarcodeIconKey.BOOK_OPEN -> KardoCardIcon.BookOpen
+    BarcodeIconKey.GAMEPAD -> KardoCardIcon.Gamepad
+    BarcodeIconKey.GIFT -> KardoCardIcon.Gift
 }
 
 fun KardoCardIcon.toDomainKey(): BarcodeIconKey = when (this) {
@@ -24,6 +42,24 @@ fun KardoCardIcon.toDomainKey(): BarcodeIconKey = when (this) {
     KardoCardIcon.PxMart -> BarcodeIconKey.PX_MART
     KardoCardIcon.Coffee -> BarcodeIconKey.COFFEE
     KardoCardIcon.Fuel -> BarcodeIconKey.FUEL
+    KardoCardIcon.ShoppingBag -> BarcodeIconKey.SHOPPING_BAG
+    KardoCardIcon.Supermarket -> BarcodeIconKey.SUPERMARKET
+    KardoCardIcon.Store -> BarcodeIconKey.STORE
+    KardoCardIcon.Tag -> BarcodeIconKey.TAG
+    KardoCardIcon.Utensils -> BarcodeIconKey.UTENSILS
+    KardoCardIcon.CupSoda -> BarcodeIconKey.CUP_SODA
+    KardoCardIcon.Cake -> BarcodeIconKey.CAKE
+    KardoCardIcon.Car -> BarcodeIconKey.CAR
+    KardoCardIcon.Train -> BarcodeIconKey.TRAIN
+    KardoCardIcon.Bike -> BarcodeIconKey.BIKE
+    KardoCardIcon.Pill -> BarcodeIconKey.PILL
+    KardoCardIcon.Heart -> BarcodeIconKey.HEART
+    KardoCardIcon.Dumbbell -> BarcodeIconKey.DUMBBELL
+    KardoCardIcon.PawPrint -> BarcodeIconKey.PAW_PRINT
+    KardoCardIcon.Film -> BarcodeIconKey.FILM
+    KardoCardIcon.BookOpen -> BarcodeIconKey.BOOK_OPEN
+    KardoCardIcon.Gamepad -> BarcodeIconKey.GAMEPAD
+    KardoCardIcon.Gift -> BarcodeIconKey.GIFT
 }
 
 fun BarcodeToneKey.toCardTone(): KardoCardTone = when (this) {

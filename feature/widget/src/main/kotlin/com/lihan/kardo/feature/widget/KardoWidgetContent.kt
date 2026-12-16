@@ -440,6 +440,24 @@ private fun BarcodeIconKey.toDrawableRes(): Int {
         BarcodeIconKey.PX_MART -> KardoCardIcon.PxMart.drawableRes
         BarcodeIconKey.COFFEE -> KardoCardIcon.Coffee.drawableRes
         BarcodeIconKey.FUEL -> KardoCardIcon.Fuel.drawableRes
+        BarcodeIconKey.SHOPPING_BAG -> KardoCardIcon.ShoppingBag.drawableRes
+        BarcodeIconKey.SUPERMARKET -> KardoCardIcon.Supermarket.drawableRes
+        BarcodeIconKey.STORE -> KardoCardIcon.Store.drawableRes
+        BarcodeIconKey.TAG -> KardoCardIcon.Tag.drawableRes
+        BarcodeIconKey.UTENSILS -> KardoCardIcon.Utensils.drawableRes
+        BarcodeIconKey.CUP_SODA -> KardoCardIcon.CupSoda.drawableRes
+        BarcodeIconKey.CAKE -> KardoCardIcon.Cake.drawableRes
+        BarcodeIconKey.CAR -> KardoCardIcon.Car.drawableRes
+        BarcodeIconKey.TRAIN -> KardoCardIcon.Train.drawableRes
+        BarcodeIconKey.BIKE -> KardoCardIcon.Bike.drawableRes
+        BarcodeIconKey.PILL -> KardoCardIcon.Pill.drawableRes
+        BarcodeIconKey.HEART -> KardoCardIcon.Heart.drawableRes
+        BarcodeIconKey.DUMBBELL -> KardoCardIcon.Dumbbell.drawableRes
+        BarcodeIconKey.PAW_PRINT -> KardoCardIcon.PawPrint.drawableRes
+        BarcodeIconKey.FILM -> KardoCardIcon.Film.drawableRes
+        BarcodeIconKey.BOOK_OPEN -> KardoCardIcon.BookOpen.drawableRes
+        BarcodeIconKey.GAMEPAD -> KardoCardIcon.Gamepad.drawableRes
+        BarcodeIconKey.GIFT -> KardoCardIcon.Gift.drawableRes
     }
 }
 

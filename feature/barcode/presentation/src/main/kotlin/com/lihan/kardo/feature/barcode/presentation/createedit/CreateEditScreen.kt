@@ -2,7 +2,9 @@ package com.lihan.kardo.feature.barcode.presentation.createedit
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -10,19 +12,25 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lihan.kardo.core.designsystem.component.KardoAddSlot
 import com.lihan.kardo.core.designsystem.component.KardoAutoDetectBadge
 import com.lihan.kardo.core.designsystem.component.KardoButton
 import com.lihan.kardo.core.designsystem.component.KardoButtonSize
@@ -64,6 +72,7 @@ fun CreateEditRoot(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateEditScreen(
     state: CreateEditState,
@@ -73,43 +82,106 @@ fun CreateEditScreen(
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
     val typography = KardoTheme.typography
+    val orderedIcons = remember(state.selectedIcon) {
+        orderCardIcons(state.selectedIcon)
+    }
 
     if (state.showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { onAction(CreateEditAction.OnDismissDelete) },
-            title = {
-                Text(
-                    text = stringResource(R.string.delete_dialog_title),
-                    style = typography.sectionTitle
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.delete_dialog_message),
-                    style = typography.bodyLead
-                )
-            },
-            confirmButton = {
-                KardoButton(
-                    onClick = { onAction(CreateEditAction.OnConfirmDelete) },
-                    variant = KardoButtonVariant.Danger,
-                    size = KardoButtonSize.Small
+        Dialog(onDismissRequest = { onAction(CreateEditAction.OnDismissDelete) }) {
+            KardoCard(
+                variant = KardoCardVariant.WidgetContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md)
                 ) {
                     Text(
-                        text = stringResource(R.string.delete_dialog_confirm),
-                        style = typography.button
+                        text = stringResource(R.string.delete_dialog_title),
+                        style = typography.sectionTitle,
+                        color = colors.textPrimary
                     )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onAction(CreateEditAction.OnDismissDelete) }) {
                     Text(
-                        text = stringResource(R.string.delete_dialog_cancel),
-                        style = typography.button
+                        text = stringResource(R.string.delete_dialog_message),
+                        style = typography.bodyLead,
+                        color = colors.textSecondary
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md, Alignment.End)
+                    ) {
+                        KardoButton(
+                            onClick = { onAction(CreateEditAction.OnDismissDelete) },
+                            variant = KardoButtonVariant.Secondary,
+                            size = KardoButtonSize.Small
+                        ) {
+                            Text(
+                                text = stringResource(R.string.delete_dialog_cancel),
+                                style = typography.button
+                            )
+                        }
+                        KardoButton(
+                            onClick = { onAction(CreateEditAction.OnConfirmDelete) },
+                            variant = KardoButtonVariant.Danger,
+                            size = KardoButtonSize.Small
+                        ) {
+                            Text(
+                                text = stringResource(R.string.delete_dialog_confirm),
+                                style = typography.button
+                            )
+                        }
+                    }
                 }
             }
-        )
+        }
+    }
+
+    if (state.showIconPickerSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { onAction(CreateEditAction.OnDismissIconPicker) },
+            containerColor = colors.surfaceCanvas
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xl)
+            ) {
+                Text(
+                    text = stringResource(R.string.icon_picker_title),
+                    style = typography.sectionTitle,
+                    color = colors.textPrimary
+                )
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    contentPadding = PaddingValues(top = spacing.lg, bottom = spacing.xxxl)
+                ) {
+                    items(
+                        items = orderedIcons,
+                        key = { it.name }
+                    ) { icon ->
+                        val iconLabel = stringResource(icon.labelRes)
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            KardoKeytagSlot(
+                                icon = icon,
+                                tone = state.selectedTone,
+                                label = iconLabel,
+                                isSelected = icon == state.selectedIcon,
+                                slotSize = KardoSlotSize.Standard,
+                                showLabel = false,
+                                onClick = { onAction(CreateEditAction.OnIconSelect(icon)) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Scaffold(
@@ -130,9 +202,17 @@ fun CreateEditScreen(
                             contentDescription = stringResource(R.string.action_delete),
                             containerColor = colors.accentDanger,
                             enabled = !state.isSaving,
-                            modifier = Modifier.padding(end = spacing.xs)
+                            modifier = Modifier.padding(end = spacing.xxs)
                         )
                     }
+                    KardoIconButton(
+                        onClick = { onAction(CreateEditAction.OnSaveClick) },
+                        icon = KardoIcons.Save,
+                        contentDescription = stringResource(R.string.action_save),
+                        containerColor = colors.accentPrimary,
+                        enabled = !state.isSaving,
+                        modifier = Modifier.padding(end = spacing.xs)
+                    )
                 }
             )
         }
@@ -159,9 +239,10 @@ fun CreateEditScreen(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        KardoCardIcon.entries.forEach { icon ->
+                        orderedIcons.take(QUICK_PICK_ICON_COUNT).forEach { icon ->
                             val iconLabel = stringResource(icon.labelRes)
                             KardoKeytagSlot(
                                 icon = icon,
@@ -172,6 +253,11 @@ fun CreateEditScreen(
                                 onClick = { onAction(CreateEditAction.OnIconSelect(icon)) }
                             )
                         }
+                        KardoAddSlot(
+                            onClick = { onAction(CreateEditAction.OnOpenIconPicker) },
+                            slotSize = KardoSlotSize.Compact,
+                            contentDescription = stringResource(R.string.cd_more_icons)
+                        )
                     }
                     KardoColorPicker(
                         selectedTone = state.selectedTone,
@@ -247,19 +333,6 @@ fun CreateEditScreen(
                         modules = state.previewModules
                     )
                 }
-            }
-
-            // 4. Save Action Button
-            KardoButton(
-                onClick = { onAction(CreateEditAction.OnSaveClick) },
-                variant = KardoButtonVariant.Primary,
-                enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.action_save),
-                    style = typography.button
-                )
             }
         }
     }

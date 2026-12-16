@@ -17,6 +17,7 @@ data class CreateEditState(
     val titleError: UiText? = null,
     val codeError: UiText? = null,
     val showDeleteConfirmation: Boolean = false,
+    val showIconPickerSheet: Boolean = false,
     val isSaving: Boolean = false,
     val isLoading: Boolean = false
 ) {
@@ -36,6 +37,7 @@ data class CreateEditState(
         if (titleError != other.titleError) return false
         if (codeError != other.codeError) return false
         if (showDeleteConfirmation != other.showDeleteConfirmation) return false
+        if (showIconPickerSheet != other.showIconPickerSheet) return false
         if (isSaving != other.isSaving) return false
         if (isLoading != other.isLoading) return false
         return true
@@ -52,6 +54,7 @@ data class CreateEditState(
         result = 31 * result + (titleError?.hashCode() ?: 0)
         result = 31 * result + (codeError?.hashCode() ?: 0)
         result = 31 * result + showDeleteConfirmation.hashCode()
+        result = 31 * result + showIconPickerSheet.hashCode()
         result = 31 * result + isSaving.hashCode()
         result = 31 * result + isLoading.hashCode()
         return result
@@ -63,6 +66,8 @@ sealed interface CreateEditAction {
     data class OnCodeChange(val code: String) : CreateEditAction
     data class OnIconSelect(val icon: KardoCardIcon) : CreateEditAction
     data class OnToneSelect(val tone: KardoCardTone) : CreateEditAction
+    data object OnOpenIconPicker : CreateEditAction
+    data object OnDismissIconPicker : CreateEditAction
     data object OnSaveClick : CreateEditAction
     data object OnDeleteClick : CreateEditAction
     data object OnConfirmDelete : CreateEditAction

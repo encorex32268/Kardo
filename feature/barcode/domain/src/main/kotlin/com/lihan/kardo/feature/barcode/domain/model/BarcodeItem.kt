@@ -14,7 +14,25 @@ enum class BarcodeIconKey {
     FAMILY_MART,
     PX_MART,
     COFFEE,
-    FUEL
+    FUEL,
+    SHOPPING_BAG,
+    SUPERMARKET,
+    STORE,
+    TAG,
+    UTENSILS,
+    CUP_SODA,
+    CAKE,
+    CAR,
+    TRAIN,
+    BIKE,
+    PILL,
+    HEART,
+    DUMBBELL,
+    PAW_PRINT,
+    FILM,
+    BOOK_OPEN,
+    GAMEPAD,
+    GIFT
 }
 
 enum class BarcodeToneKey {

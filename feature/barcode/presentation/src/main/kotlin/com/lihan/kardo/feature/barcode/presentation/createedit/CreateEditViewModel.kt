@@ -104,7 +104,20 @@ class CreateEditViewModel(
 
             is CreateEditAction.OnIconSelect -> {
                 savedStateHandle[KEY_ICON] = action.icon.name
-                _state.update { it.copy(selectedIcon = action.icon) }
+                _state.update {
+                    it.copy(
+                        selectedIcon = action.icon,
+                        showIconPickerSheet = false
+                    )
+                }
+            }
+
+            CreateEditAction.OnOpenIconPicker -> {
+                _state.update { it.copy(showIconPickerSheet = true) }
+            }
+
+            CreateEditAction.OnDismissIconPicker -> {
+                _state.update { it.copy(showIconPickerSheet = false) }
             }
 
             is CreateEditAction.OnToneSelect -> {

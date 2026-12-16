@@ -73,7 +73,7 @@
 - **THEN** 點擊項目時帶入該項目識別碼導覽至 `CreateEditScreen`（編輯模式），點擊 FAB 時導覽至 `CreateEditScreen`（新增模式）
 
 ### Requirement: CreateEditScreen 新增編輯與即時預覽
-`CreateEditScreen` MUST 由上而下依序呈現「Icon 與 10 色自選區 → 內容輸入區 → 即時預覽區 → 儲存按鈕（置於預覽下方全寬／置中）」，編輯模式下刪除按鈕置於頂部工具列右上角，支援刪除確認。
+`CreateEditScreen` MUST 由上而下依序呈現「Icon 與 10 色自選區 → 內容輸入區 → 即時預覽區」，儲存圖示按鈕置於頂部工具列右上角，編輯模式下刪除圖示按鈕並列於儲存按鈕左側並支援刪除確認。
 
 #### Scenario: 編輯內容時即時更新自動偵測徽章與條碼預覽
 - **WHEN** 使用者在 `CreateEditScreen` 更改名稱、條碼內容、圖示或 10 色卡片色票時
@@ -82,3 +82,41 @@
 #### Scenario: 編輯模式下刪除項目需經確認並返回清單
 - **WHEN** 使用者在編輯模式點擊刪除按鈕並於確認對話框確認刪除時
 - **THEN** 系統從資料庫移除該項目、通知小工具同步並返回 `KardoListScreen`
+
+### Requirement: App 亮暗色主題切換與持久化
+App MUST 支援亮色與暗色主題即時切換並持久化使用者偏好，首次啟動預設跟隨系統深淺色（`ThemeMode.SYSTEM`）；切換控制項位於 `KardoHomeScreen` 頂部工具列右上角，且於任何主題下皆維持條碼掃描優先的純白底與深墨線條不變量。
+
+#### Scenario: 首次啟動預設跟隨系統主題
+- **WHEN** 使用者尚未手動切換過主題並開啟 App 時
+- **THEN** App 依裝置系統深淺色設定套用對應的 `KardoTheme(darkTheme = ...)` 主題
+
+#### Scenario: 主畫面右上角依目前主題顯示對應切換圖示
+- **WHEN** `KardoHomeScreen` 處於淺色主題或深色主題顯示時
+- **THEN** 頂部工具列右上角顯示 `KardoIconButton`；淺色主題下顯示月亮圖示並提供切換至深色之無障礙說明，深色主題下顯示太陽圖示並提供切換至淺色之無障礙說明
+
+#### Scenario: 點擊右上角按鈕即時切換亮暗色並更新系統列對比
+- **WHEN** 使用者在 `KardoHomeScreen` 點擊右上角主題切換按鈕時
+- **THEN** 系統立即切換至相反的視覺主題（淺色切為深色，或深色切為淺色）、同步更新狀態列與導覽列圖示明暗對比，並將選擇寫入本地偏好持久化儲存，且條碼顯示區仍維持純白底（`#FFFFFF`）與深墨線條（`#18181B`）
+
+#### Scenario: 重啟 App 後保留使用者切換的主題
+- **WHEN** 使用者手動切換主題後關閉並重新啟動 App 時
+- **THEN** App 讀取已儲存的 `ThemeMode` 偏好設定並套用先前選擇的亮色或暗色主題
+
+### Requirement: CreateEditScreen 圖示快速選擇列、BottomSheet 選擇器與排序規則
+`CreateEditScreen` 的「圖示與顏色」區塊 SHALL 呈現 5 個快速圖示槽位與尾端 1 個 `+` 虛線方框（點擊開啟 BottomSheet 選擇器顯示全部 24 種圖示）；無論於快速選擇列或 BottomSheet 內，圖示皆 MUST 依「載具第一 ＞ 使用者選的 ＞ 其他」順序排列。
+
+#### Scenario: 快速圖示列顯示前 5 個圖示與尾端加號方框
+- **WHEN** 使用者開啟 `CreateEditScreen`（新增或編輯模式）時
+- **THEN** 「圖示與顏色」區塊的圖示列依序顯示排序後的前 5 個 `KardoCardIcon` 槽位，並於最右側顯示 1 個 `+` 虛線方框
+
+#### Scenario: 圖示依「載具第一 ＞ 使用者選的 ＞ 其他」排序
+- **WHEN** 目前選中圖示為非載具圖示（例如 `Coffee` 或 `Gym`）時
+- **THEN** 排序後第 1 個固定為 `Invoice`（載具），第 2 個為使用者當前選中的圖示，第 3 個起為其餘圖示依預設順序排列；當目前選中圖示為 `Invoice` 時，維持預設順序且 `Invoice` 仍位於第 1 個
+
+#### Scenario: 點擊尾端加號方框開啟 BottomSheet 並顯示全部圖示
+- **WHEN** 使用者點擊圖示列尾端的 `+` 虛線方框時
+- **THEN** 畫面彈出 `ModalBottomSheet` 以 4 欄網格展示全部 24 種排序後的圖示（僅顯示圖示槽位，不顯示文字標籤），並標示當前選中圖示的選中態與對應卡片色票
+
+#### Scenario: 於 BottomSheet 點選圖示後更新選取並即時反映於快速列
+- **WHEN** 使用者在 BottomSheet 中點擊任一圖示（例如 `Dumbbell`）時
+- **THEN** 系統將 `selectedIcon` 更新為該圖示、關閉 BottomSheet，並將該圖示立即顯示於快速圖示列的第 2 位（`Invoice` 之後）
