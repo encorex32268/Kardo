@@ -47,7 +47,7 @@ enum class KardoSlotSize {
 }
 
 /**
- * Tactile Neo-Pop rounded-square keytag slot (`48dp` Standard with mini-tag,
+ * Tactile Neo-Pop rounded-square keytag slot (`56dp` Standard with mini-tag,
  * `38dp` Compact without mini-tag). Applies [tone] and elevates by (-1dp, -1dp)
  * with 3dp hard shadow when [isSelected] is true.
  */
@@ -71,7 +71,7 @@ fun KardoKeytagSlot(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val slotDimension = when (slotSize) {
-        KardoSlotSize.Standard -> 48.dp
+        KardoSlotSize.Standard -> 56.dp
         KardoSlotSize.Compact -> 38.dp
     }
     val shape = when (slotSize) {
@@ -79,7 +79,7 @@ fun KardoKeytagSlot(
         KardoSlotSize.Compact -> shapes.compactSlot
     }
     val iconSize = when (slotSize) {
-        KardoSlotSize.Standard -> 19.dp
+        KardoSlotSize.Standard -> 24.dp
         KardoSlotSize.Compact -> 17.dp
     }
 
@@ -179,12 +179,16 @@ fun KardoAddSlot(
 
     val isPressed by interactionSource.collectIsPressedAsState()
     val slotDimension = when (slotSize) {
-        KardoSlotSize.Standard -> 48.dp
+        KardoSlotSize.Standard -> 56.dp
         KardoSlotSize.Compact -> 38.dp
     }
     val shape = when (slotSize) {
         KardoSlotSize.Standard -> shapes.squircle
         KardoSlotSize.Compact -> shapes.compactSlot
+    }
+    val iconSize = when (slotSize) {
+        KardoSlotSize.Standard -> 22.dp
+        KardoSlotSize.Compact -> 18.dp
     }
 
     val translation by animateDpAsState(
@@ -223,7 +227,7 @@ fun KardoAddSlot(
                     painter = KardoIcons.Add,
                     contentDescription = contentDescription,
                     tint = colors.textPrimary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(iconSize)
                 )
             }
         }

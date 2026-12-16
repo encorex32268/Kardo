@@ -7,6 +7,7 @@ import androidx.navigation.compose.navigation
 import com.lihan.kardo.feature.barcode.presentation.createedit.CreateEditRoot
 import com.lihan.kardo.feature.barcode.presentation.home.KardoHomeRoot
 import com.lihan.kardo.feature.barcode.presentation.list.KardoListRoot
+import com.lihan.kardo.feature.barcode.presentation.preview.BarcodePreviewRoot
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -21,6 +22,9 @@ data object KardoListRoute
 @Serializable
 data class CreateEditRoute(val barcodeId: String? = null)
 
+@Serializable
+data class BarcodePreviewRoute(val barcodeId: String)
+
 fun NavGraphBuilder.barcodeGraph(
     navController: NavController
 ) {
@@ -29,6 +33,9 @@ fun NavGraphBuilder.barcodeGraph(
             KardoHomeRoot(
                 onNavigateToList = {
                     navController.navigate(KardoListRoute)
+                },
+                onNavigateToPreview = { barcodeId ->
+                    navController.navigate(BarcodePreviewRoute(barcodeId = barcodeId))
                 }
             )
         }
@@ -47,6 +54,13 @@ fun NavGraphBuilder.barcodeGraph(
         }
         composable<CreateEditRoute> {
             CreateEditRoot(
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable<BarcodePreviewRoute> {
+            BarcodePreviewRoot(
                 onNavigateBack = {
                     navController.popBackStack()
                 }

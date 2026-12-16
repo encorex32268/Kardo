@@ -25,15 +25,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lihan.kardo.core.designsystem.component.KardoAutoDetectBadge
 import com.lihan.kardo.core.designsystem.component.KardoButton
+import com.lihan.kardo.core.designsystem.component.KardoButtonSize
 import com.lihan.kardo.core.designsystem.component.KardoButtonVariant
 import com.lihan.kardo.core.designsystem.component.KardoCard
 import com.lihan.kardo.core.designsystem.component.KardoCardVariant
 import com.lihan.kardo.core.designsystem.component.KardoColorPicker
+import com.lihan.kardo.core.designsystem.component.KardoIconButton
 import com.lihan.kardo.core.designsystem.component.KardoKeytagSlot
 import com.lihan.kardo.core.designsystem.component.KardoSlotSize
 import com.lihan.kardo.core.designsystem.component.KardoTextField
 import com.lihan.kardo.core.designsystem.component.KardoTopAppBar
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
+import com.lihan.kardo.core.designsystem.icon.KardoIcons
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
@@ -87,7 +90,11 @@ fun CreateEditScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { onAction(CreateEditAction.OnConfirmDelete) }) {
+                KardoButton(
+                    onClick = { onAction(CreateEditAction.OnConfirmDelete) },
+                    variant = KardoButtonVariant.Danger,
+                    size = KardoButtonSize.Small
+                ) {
                     Text(
                         text = stringResource(R.string.delete_dialog_confirm),
                         style = typography.button
@@ -114,7 +121,19 @@ fun CreateEditScreen(
                 title = stringResource(
                     if (state.isEditMode) R.string.edit_barcode_title else R.string.create_barcode_title
                 ),
-                onBackClick = { onAction(CreateEditAction.OnBackClick) }
+                onBackClick = { onAction(CreateEditAction.OnBackClick) },
+                actions = {
+                    if (state.isEditMode) {
+                        KardoIconButton(
+                            onClick = { onAction(CreateEditAction.OnDeleteClick) },
+                            icon = KardoIcons.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            containerColor = colors.accentDanger,
+                            enabled = !state.isSaving,
+                            modifier = Modifier.padding(end = spacing.xs)
+                        )
+                    }
+                }
             )
         }
     ) { innerPadding ->
@@ -132,7 +151,7 @@ fun CreateEditScreen(
                 variant = KardoCardVariant.FormBlock,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
                     Text(
                         text = stringResource(R.string.section_icon_and_color),
                         style = typography.sectionTitle,
@@ -166,7 +185,7 @@ fun CreateEditScreen(
                 variant = KardoCardVariant.FormBlock,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -212,7 +231,7 @@ fun CreateEditScreen(
                 variant = KardoCardVariant.PreviewCard,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.mdPlus)) {
                     Text(
                         text = stringResource(R.string.section_live_preview),
                         style = typography.sectionTitle,
@@ -230,35 +249,17 @@ fun CreateEditScreen(
                 }
             }
 
-            // 4. Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.md)
+            // 4. Save Action Button
+            KardoButton(
+                onClick = { onAction(CreateEditAction.OnSaveClick) },
+                variant = KardoButtonVariant.Primary,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                if (state.isEditMode) {
-                    KardoButton(
-                        onClick = { onAction(CreateEditAction.OnDeleteClick) },
-                        variant = KardoButtonVariant.Danger,
-                        enabled = !state.isSaving,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_delete),
-                            style = typography.button
-                        )
-                    }
-                }
-                KardoButton(
-                    onClick = { onAction(CreateEditAction.OnSaveClick) },
-                    variant = KardoButtonVariant.Primary,
-                    enabled = !state.isSaving,
-                    modifier = Modifier.weight(if (state.isEditMode) 2f else 1f)
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_save),
-                        style = typography.button
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.action_save),
+                    style = typography.button
+                )
             }
         }
     }

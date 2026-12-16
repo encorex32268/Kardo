@@ -7,6 +7,7 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.database)
     implementation(projects.feature.barcode.domain)
+    implementation(libs.androidx.datastore.preferences.core)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
     testImplementation(libs.kotlinx.coroutines.test)

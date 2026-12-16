@@ -18,6 +18,7 @@ data class KardoHomeState(
     val slots: List<KardoHomeSlotUi> = emptyList(),
     val activeSlotId: String? = null,
     val activeBarcodeModules: BooleanArray = BooleanArray(0),
+    val isPreviewNoteDismissed: Boolean = false,
     val isLoading: Boolean = true
 ) {
     val activeSlot: KardoHomeSlotUi?
@@ -29,6 +30,7 @@ data class KardoHomeState(
         if (slots != other.slots) return false
         if (activeSlotId != other.activeSlotId) return false
         if (!activeBarcodeModules.contentEquals(other.activeBarcodeModules)) return false
+        if (isPreviewNoteDismissed != other.isPreviewNoteDismissed) return false
         if (isLoading != other.isLoading) return false
         return true
     }
@@ -37,6 +39,7 @@ data class KardoHomeState(
         var result = slots.hashCode()
         result = 31 * result + (activeSlotId?.hashCode() ?: 0)
         result = 31 * result + activeBarcodeModules.contentHashCode()
+        result = 31 * result + isPreviewNoteDismissed.hashCode()
         result = 31 * result + isLoading.hashCode()
         return result
     }
@@ -45,8 +48,11 @@ data class KardoHomeState(
 sealed interface KardoHomeAction {
     data class OnSelectSlot(val id: String) : KardoHomeAction
     data object OnAddSlotClick : KardoHomeAction
+    data object OnBarcodeClick : KardoHomeAction
+    data object OnDismissPreviewNote : KardoHomeAction
 }
 
 sealed interface KardoHomeEvent {
     data object NavigateToList : KardoHomeEvent
+    data class NavigateToPreview(val barcodeId: String) : KardoHomeEvent
 }

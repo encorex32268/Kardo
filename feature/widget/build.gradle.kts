@@ -10,6 +10,11 @@ dependencies {
     implementation(projects.feature.barcode.domain)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    implementation(libs.androidx.datastore.preferences.core)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    debugImplementation(libs.androidx.glance.preview)
+    debugImplementation(libs.androidx.glance.appwidget.preview)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.assertk)
 }

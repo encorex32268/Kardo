@@ -80,7 +80,7 @@ fun KardoCard(
 
     val contentPadding = when (variant) {
         KardoCardVariant.WidgetContainer -> PaddingValues(spacing.lg)
-        KardoCardVariant.BarcodeBox -> PaddingValues(horizontal = spacing.lg, vertical = spacing.mdPlus)
+        KardoCardVariant.BarcodeBox -> PaddingValues(horizontal = spacing.xl, vertical = spacing.lg)
         KardoCardVariant.ListItem -> PaddingValues(horizontal = spacing.mdPlus, vertical = spacing.mdPlus)
         KardoCardVariant.FormBlock -> PaddingValues(spacing.lg)
         KardoCardVariant.PreviewCard -> PaddingValues(spacing.mdPlus)

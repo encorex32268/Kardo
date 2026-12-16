@@ -6,6 +6,7 @@ import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.feature.barcode.domain.BarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.BarcodeRepository
 import com.lihan.kardo.feature.barcode.domain.BarcodeTypeDetector
+import com.lihan.kardo.feature.barcode.domain.HomePreferencesRepository
 import com.lihan.kardo.feature.barcode.presentation.mapper.toCardIcon
 import com.lihan.kardo.feature.barcode.presentation.mapper.toCardTone
 import kotlinx.coroutines.channels.Channel
@@ -18,7 +19,8 @@ import kotlinx.coroutines.launch
 
 class KardoHomeViewModel(
     barcodeRepository: BarcodeRepository,
-    private val barcodeMatrixEncoder: BarcodeMatrixEncoder
+    private val barcodeMatrixEncoder: BarcodeMatrixEncoder,
+    private val homePreferencesRepository: HomePreferencesRepository
 ) : ViewModel() {
 
     private val selectedSlotId = MutableStateFlow<String?>(null)
@@ -27,8 +29,9 @@ class KardoHomeViewModel(
 
     val state = combine(
         barcodeRepository.observeSelectedBarcodes(),
-        selectedSlotId
-    ) { items, currentId ->
+        selectedSlotId,
+        homePreferencesRepository.observeIsPreviewNoteDismissed()
+    ) { items, currentId, isPreviewNoteDismissed ->
         val slots = items.map { item ->
             KardoHomeSlotUi(
                 id = item.id,
@@ -53,6 +56,7 @@ class KardoHomeViewModel(
             slots = slots,
             activeSlotId = activeSlot?.id,
             activeBarcodeModules = modules,
+            isPreviewNoteDismissed = isPreviewNoteDismissed,
             isLoading = false
         )
     }.stateIn(
@@ -70,6 +74,19 @@ class KardoHomeViewModel(
             KardoHomeAction.OnAddSlotClick -> {
                 viewModelScope.launch {
                     _events.send(KardoHomeEvent.NavigateToList)
+                }
+            }
+
+            KardoHomeAction.OnBarcodeClick -> {
+                val activeId = state.value.activeSlot?.id ?: return
+                viewModelScope.launch {
+                    _events.send(KardoHomeEvent.NavigateToPreview(activeId))
+                }
+            }
+
+            KardoHomeAction.OnDismissPreviewNote -> {
+                viewModelScope.launch {
+                    homePreferencesRepository.dismissPreviewNote()
                 }
             }
         }

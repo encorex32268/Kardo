@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lihan.kardo.core.designsystem.component.KardoCard
 import com.lihan.kardo.core.designsystem.component.KardoCardVariant
@@ -28,7 +29,8 @@ import com.lihan.kardo.core.designsystem.theme.KardoTheme
 @Composable
 fun BarcodeCanvas(
     modules: BooleanArray,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    barHeight: Dp = 64.dp
 ) {
     val barColor = KardoTheme.colors.textBarcode
     val backgroundColor = KardoTheme.colors.surfaceBarcode
@@ -36,7 +38,7 @@ fun BarcodeCanvas(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(barHeight)
     ) {
         drawRect(color = backgroundColor)
         if (modules.isEmpty()) return@Canvas
@@ -71,7 +73,9 @@ fun BarcodeDisplayCard(
     title: String,
     code: String,
     modules: BooleanArray,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    barcodeHeight: Dp = 64.dp,
+    onClick: (() -> Unit)? = null
 ) {
     val colors = KardoTheme.colors
     val typography = KardoTheme.typography
@@ -79,13 +83,17 @@ fun BarcodeDisplayCard(
 
     KardoCard(
         variant = KardoCardVariant.BarcodeBox,
+        onClick = onClick,
         modifier = modifier.fillMaxWidth()
     ) {
-        BarcodeCanvas(modules = modules)
+        BarcodeCanvas(
+            modules = modules,
+            barHeight = barcodeHeight
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = spacing.md),
+                .padding(top = spacing.lg),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -142,6 +150,24 @@ private fun BarcodeDisplayCardDarkPreview() {
                     title = "7-ELEVEN 會員",
                     code = "OP98210473",
                     modules = SampleBarcodeModules
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "BarcodeDisplayCard Enlarged Light", showBackground = true)
+@Composable
+private fun BarcodeDisplayCardEnlargedPreview() {
+    KardoTheme(darkTheme = false) {
+        Surface(color = KardoTheme.colors.surfacePage) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                BarcodeDisplayCard(
+                    title = "手機條碼",
+                    code = "/7K9P2M8",
+                    modules = SampleBarcodeModules,
+                    barcodeHeight = 120.dp,
+                    onClick = {}
                 )
             }
         }

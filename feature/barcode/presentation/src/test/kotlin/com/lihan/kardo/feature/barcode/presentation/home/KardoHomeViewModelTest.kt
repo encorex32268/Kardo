@@ -4,13 +4,16 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeHomePreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -53,7 +56,11 @@ class KardoHomeViewModelTest {
         val repository = FakeBarcodeRepository(
             listOf(sampleItem(id = "1", code = "/7K9P2M8", selected = false))
         )
-        val viewModel = KardoHomeViewModel(repository, ZxingBarcodeMatrixEncoder())
+        val viewModel = KardoHomeViewModel(
+            repository,
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository()
+        )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.slots).isEmpty()
@@ -68,7 +75,11 @@ class KardoHomeViewModelTest {
                 sampleItem(id = "2", code = "OP98210473", selected = true)
             )
         )
-        val viewModel = KardoHomeViewModel(repository, ZxingBarcodeMatrixEncoder())
+        val viewModel = KardoHomeViewModel(
+            repository,
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository()
+        )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.slots.map { it.id }).containsExactly("1", "2")
@@ -84,8 +95,66 @@ class KardoHomeViewModelTest {
 
     @Test
     fun `add slot click emits NavigateToList event`() = runTest {
-        val viewModel = KardoHomeViewModel(FakeBarcodeRepository(), ZxingBarcodeMatrixEncoder())
+        val viewModel = KardoHomeViewModel(
+            FakeBarcodeRepository(),
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository()
+        )
         viewModel.onAction(KardoHomeAction.OnAddSlotClick)
         assertThat(viewModel.events.first()).isEqualTo(KardoHomeEvent.NavigateToList)
+    }
+
+    @Test
+    fun `barcode click emits NavigateToPreview for active slot and does nothing when empty`() = runTest {
+        val emptyViewModel = KardoHomeViewModel(
+            FakeBarcodeRepository(),
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository()
+        )
+        backgroundScope.launch(testDispatcher) { emptyViewModel.state.collect {} }
+        emptyViewModel.onAction(KardoHomeAction.OnBarcodeClick)
+
+        val repository = FakeBarcodeRepository(
+            listOf(
+                sampleItem(id = "1", code = "/7K9P2M8", selected = true),
+                sampleItem(id = "2", code = "OP98210473", selected = true)
+            )
+        )
+        val viewModel = KardoHomeViewModel(
+            repository,
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository()
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(KardoHomeAction.OnBarcodeClick)
+        assertThat(viewModel.events.first()).isEqualTo(KardoHomeEvent.NavigateToPreview("1"))
+
+        viewModel.onAction(KardoHomeAction.OnSelectSlot("2"))
+        viewModel.onAction(KardoHomeAction.OnBarcodeClick)
+        assertThat(viewModel.events.first()).isEqualTo(KardoHomeEvent.NavigateToPreview("2"))
+    }
+
+    @Test
+    fun `dismissing preview note updates state and persists across initial collection`() = runTest {
+        val prefsRepository = FakeHomePreferencesRepository(initialDismissed = false)
+        val viewModel = KardoHomeViewModel(
+            FakeBarcodeRepository(),
+            ZxingBarcodeMatrixEncoder(),
+            prefsRepository
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.isPreviewNoteDismissed).isFalse()
+        viewModel.onAction(KardoHomeAction.OnDismissPreviewNote)
+        assertThat(viewModel.state.value.isPreviewNoteDismissed).isTrue()
+
+        val alreadyDismissedVm = KardoHomeViewModel(
+            FakeBarcodeRepository(),
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository(initialDismissed = true)
+        )
+        backgroundScope.launch(testDispatcher) { alreadyDismissedVm.state.collect {} }
+        assertThat(alreadyDismissedVm.state.value.isPreviewNoteDismissed).isTrue()
     }
 }

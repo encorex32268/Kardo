@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import com.lihan.kardo.core.designsystem.component.KardoKeytagSlot
 import com.lihan.kardo.core.designsystem.component.KardoSyncChip
 import com.lihan.kardo.core.designsystem.component.KardoTopAppBar
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
+import com.lihan.kardo.core.designsystem.icon.KardoIcons
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
@@ -40,6 +44,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun KardoHomeRoot(
     onNavigateToList: () -> Unit,
+    onNavigateToPreview: (String) -> Unit,
     viewModel: KardoHomeViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -47,6 +52,7 @@ fun KardoHomeRoot(
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             KardoHomeEvent.NavigateToList -> onNavigateToList()
+            is KardoHomeEvent.NavigateToPreview -> onNavigateToPreview(event.barcodeId)
         }
     }
 
@@ -99,7 +105,8 @@ fun KardoHomeScreen(
                     BarcodeDisplayCard(
                         title = activeSlot.title,
                         code = activeSlot.code,
-                        modules = state.activeBarcodeModules
+                        modules = state.activeBarcodeModules,
+                        onClick = { onAction(KardoHomeAction.OnBarcodeClick) }
                     )
                 } else {
                     KardoCard(
@@ -122,44 +129,67 @@ fun KardoHomeScreen(
                     }
                 }
 
-                LazyRow(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = spacing.lg),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                    contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xxs),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(top = spacing.xl),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.md)
                 ) {
-                    items(
-                        items = state.slots,
-                        key = { it.id }
-                    ) { slot ->
-                        KardoKeytagSlot(
-                            icon = slot.icon,
-                            tone = slot.tone,
-                            label = slot.title,
-                            isSelected = slot.id == state.activeSlot?.id,
-                            onClick = { onAction(KardoHomeAction.OnSelectSlot(slot.id)) }
-                        )
+                    LazyRow(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                        contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(
+                            items = state.slots,
+                            key = { it.id }
+                        ) { slot ->
+                            KardoKeytagSlot(
+                                icon = slot.icon,
+                                tone = slot.tone,
+                                label = slot.title,
+                                isSelected = slot.id == state.activeSlot?.id,
+                                onClick = { onAction(KardoHomeAction.OnSelectSlot(slot.id)) }
+                            )
+                        }
                     }
 
-                    item(key = "add_slot") {
-                        KardoAddSlot(
-                            onClick = { onAction(KardoHomeAction.OnAddSlotClick) }
-                        )
-                    }
+                    KardoAddSlot(
+                        onClick = { onAction(KardoHomeAction.OnAddSlotClick) },
+                        modifier = Modifier.padding(vertical = spacing.xs)
+                    )
                 }
             }
 
-            KardoCard(
-                variant = KardoCardVariant.DeckNote,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.kardo_home_preview_note),
-                    style = typography.bodyLead,
-                    color = colors.textOnCandy
-                )
+            if (!state.isLoading && !state.isPreviewNoteDismissed) {
+                KardoCard(
+                    variant = KardoCardVariant.DeckNote,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.kardo_home_preview_note),
+                            style = typography.bodyLead,
+                            color = colors.textOnCandy,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { onAction(KardoHomeAction.OnDismissPreviewNote) }
+                        ) {
+                            Icon(
+                                painter = KardoIcons.Close,
+                                contentDescription = stringResource(R.string.cd_dismiss_preview_note),
+                                tint = colors.textOnCandy
+                            )
+                        }
+                    }
+                }
             }
         }
     }
