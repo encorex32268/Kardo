@@ -6,6 +6,8 @@
 
 **結帳不開 App，桌面小工具一秒切換載具與會員條碼。**
 
+[![Android CI](https://github.com/encorex32268/Kardo/actions/workflows/android-ci.yml/badge.svg)](https://github.com/encorex32268/Kardo/actions/workflows/android-ci.yml)
+[![Release](https://img.shields.io/github/v/release/encorex32268/Kardo)](https://github.com/encorex32268/Kardo/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.02.01-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Jetpack Glance](https://img.shields.io/badge/Jetpack%20Glance-1.1.1-3DDC84?logo=android&logoColor=white)](https://developer.android.com/develop/ui/compose/glance)
@@ -20,13 +22,11 @@
 
 ---
 
-## Demo 影片
+## 影片
 
-- **16:9 橫式宣傳片**：[kardo-promo-16x9.mp4](docs/media/kardo-promo-16x9.mp4)
-- **9:16 直式短影音**：[kardo-short-9x16.mp4](docs/media/kardo-short-9x16.mp4)
-
-> [!TIP]
-> 若要在 GitHub README 頁面直接內嵌自動播放影片，可於 GitHub 網頁版編輯 `README.md` 時將 `.mp4` 檔案直接拖曳進編輯器產生託管連結。
+<p align="center">
+  <img src="docs/media/kardo-promo-16x9.gif" alt="Kardo 宣傳影片" width="720" />
+</p>
 
 ---
 
@@ -108,11 +108,17 @@ Kardo
 
 ---
 
+## 下載安裝 (Download)
+
+可前往 [GitHub Releases](https://github.com/encorex32268/Kardo/releases/latest) 下載最新版本的 `Kardo-v1.0.0-debug.apk` 直接安裝測試。
+
+---
+
 ## 開發與建置 (Getting Started)
 
 ```bash
 # 複製專案
-git clone <repository-url>
+git clone https://github.com/encorex32268/Kardo.git
 cd Kardo
 
 # 建置 Debug APK
