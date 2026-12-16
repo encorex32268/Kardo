@@ -8,10 +8,14 @@
 
 - **專案名稱**：Kardo (`com.lihan.kardo`)
 - **產品定位**：專注於顯示「**發票載具條碼**」與「**會員條碼**」的 Android 應用程式，核心價值在於透過 **桌面小工具（Home Screen Widget / `KardoWidget`）** 讓使用者無需開啟 App，即可直接在手機桌面快速切換種類並出示條碼。
-- **目前技術棧**（依據 `gradle/libs.versions.toml` 與 `app/build.gradle.kts`）：
-  - **語言與建置**：Kotlin `2.2.10`、AGP `9.5.3`、Java `11`
+- **目前技術棧**（依據 `gradle/libs.versions.toml`、`settings.gradle.kts` 與 `app/build.gradle.kts`）：
+  - **語言與建置**：Kotlin `2.2.10`、AGP `9.5.3`、Java `11`、`build-logic` Convention Plugins
   - **SDK 版本**：`minSdk = 24`、`compileSdk = 37`、`targetSdk = 37`
-  - **UI 框架**：Jetpack Compose（Compose BOM `2026.02.01`、Material 3）
+  - **多模組架構**：`:app`、`:core:domain`、`:core:data`、`:core:database`、`:core:presentation`、`:core:designsystem`、`:feature:barcode:domain`、`:feature:barcode:data`、`:feature:barcode:presentation`、`:feature:widget`
+  - **UI 與小工具**：Jetpack Compose（Compose BOM `2026.02.01`、Material 3）、Jetpack Glance `1.1.1`、Core Splashscreen `1.0.1`
+  - **資料與依賴注入**：Room `2.7.2` + KSP `2.3.6`、DataStore Preferences `1.1.1`、Koin `4.1.0`
+  - **導覽與條碼編碼**：Navigation Compose `2.9.0` + Kotlinx Serialization `1.8.1`、ZXing Core `3.5.3`
+  - **單元測試**：`kotlin.test`、AssertK `0.28.1`、`kotlinx-coroutines-test` `1.10.2`
 
 ---
 
@@ -23,16 +27,17 @@
 ### 核心畫面與元件
 | 名稱 | 角色與職責 |
 | :--- | :--- |
-| `KardoScreen` | 主畫面／小工具配置預覽頁（所見即所得，預覽「上條碼、下選單」並可點擊 `+` 槽位進入清單） |
-| `KardoListScreen` | 條碼清單管理頁（勾選／選擇要顯示於主畫面與小工具的項目、點擊項目編輯、右下角 FAB `+` 新增） |
-| `CreateEditScreen` | 新增／編輯條碼頁（由上而下：Icon 選擇區 → 內容輸入區 → 即時預覽區，支援儲存與刪除） |
-| `KardoWidget` | 桌面小工具（長方形卡片，點擊下方可水平滾動的圓角正方形 Icon 即時切換上方顯示的條碼） |
+| `KardoHomeScreen` (`KardoHomeRoot` / `KardoHomeRoute`) | 主畫面／小工具配置預覽頁（所見即所得）：右上角提供 Light/Dark 主題切換按鈕（`ThemeMode`）；上方顯示 `BarcodeDisplayCard`（點擊導覽至 `BarcodePreviewScreen`）；下方配置水平 `LazyRow` 圓角方塊槽位與 `+` 槽位；下方另附可關閉的黃色 `DeckNote` 提示卡 |
+| `KardoListScreen` (`KardoListRoot` / `KardoListRoute`) | 條碼清單管理頁：右上角顯示 `KardoSyncChip`（已選張數），勾選 Checkbox 同步顯示於主畫面與小工具、點擊項目列進入 `CreateEditScreen` 編輯，右下角 FAB `+` 新增 |
+| `BarcodePreviewScreen` (`BarcodePreviewRoot` / `BarcodePreviewRoute`) | 直向高亮掃描預覽頁：透過 `ScreenBrightnessEffect` 於進入／回到前景時自動將螢幕亮度調至最大，暫停或離開時還原；支援找不到條碼時的回退提示；可從 `KardoHomeScreen` 或桌面小工具 Deep Link（`kardo://barcode/{id}?boostBrightness=true`）開啟 |
+| `CreateEditScreen` (`CreateEditRoot` / `CreateEditRoute`) | 新增／編輯條碼頁：頂部右側提供儲存按鈕與（編輯模式）刪除按鈕（附確認對話框）；內容由上而下為：圖示與 10 色選擇（5 個快速圖示 + `+` 開啟 4 欄 `ModalBottomSheet` 挑選全部 24 款圖示）→ 內容輸入與自動偵測徽章 → 即時預覽卡匣 |
+| `KardoWidget` (`feature:widget`) | Jetpack Glance（`SizeMode.Exact`）桌面小工具：上方純白掃描條碼區於底部左側顯示名稱、右側顯示條碼文字與編輯快捷按鈕（`kardo://list`），點擊條碼區透過 Deep Link 開啟 `BarcodePreviewScreen`；下方將第一張發票載具固定於最左側並以垂直分隔線區隔，其餘卡片依小工具寬高響應式計算每頁槽位數，並以循環分頁按鈕（`1/N`）切換 |
 
 ### 不可違反的產品規則
-1. **「上條碼、下選單」版面配置**：`KardoScreen` 與 `KardoWidget` 皆固定採用上方顯示條碼、下方配置可水平滾動圓角正方形 Icon 槽位。
+1. **「上條碼、下選單」版面配置**：`KardoHomeScreen` 與 `KardoWidget` 皆固定採用上方顯示條碼、下方配置圓角正方形 Icon 槽位（`KardoHomeScreen` 為水平 `LazyRow` + `+` 槽位；`KardoWidget` 將第一張載具釘選於左側並搭配分隔線，其餘卡片採用響應式循環分頁）。
 2. **自動判斷條碼類型（無手動分類選擇器）**：不提供「發票載具 / 會員條碼」手動切換器；依條碼內容是否帶有前導斜線 `/` 自動判斷（以 `/` 開頭判定為發票載具 `Code 39`，否則為一般會員條碼 `Code 128`）。
-3. **條碼顯示區不顯示分類 Tag**：上方條碼區不顯示載具或會員分類標籤；當版面空間允許時，於**右上角**顯示條碼文字內容。
-4. **App 與桌面小工具即時同步**：在 `KardoScreen`、`KardoListScreen` 或 `CreateEditScreen` 的資料或選取異動，必須同步反映至 `KardoWidget`。
+3. **條碼顯示區不顯示分類 Tag**：上方條碼區不顯示載具或會員分類標籤；於條碼**下方左側顯示名稱、下方右側顯示條碼文字內容**（小工具在高度 `< 140dp` 時自動隱藏文字，並於右下角保留編輯快捷鍵）。
+4. **App 與桌面小工具即時同步與 Deep Link**：在 `KardoHomeScreen`、`KardoListScreen` 或 `CreateEditScreen` 的資料或選取異動，必須同步反映至 `KardoWidget`；小工具支援透過 `kardo://barcode/{id}?boostBrightness=true` 開啟高亮掃描預覽，以及 `kardo://list` 開啟條碼清單。
 
 ---
 
@@ -49,14 +54,15 @@
 ### 關鍵視覺與互動規範
 1. **零模糊硬陰影 ＋ 深墨邊框**：禁止使用高斯模糊陰影（blur = 0），統一使用 `#18181B` 實心硬陰影與 `2dp` / `1.5dp` 深墨實線邊框；按鈕或互動元件按下（Pressed）時向右下位移 `2dp` 並收起陰影，模擬實體按壓回饋。
 2. **掃描優先條碼框**：條碼區塊固定維持純白底色（`#FFFFFF`）搭配極深墨黑（`#18181B`）條碼線條，確保商店掃描器穩定讀取。
-3. **暖奶油畫布 ＋ 10 色自選糖果色盤**：
-   - 畫布底色使用暖奶油色系（`#F6F0DF` / `#FFFDF7`）。
+3. **暖奶油畫布 ＋ 深色模式 ＋ 10 色自選糖果色盤**：
+   - Light Mode 畫布底色使用暖奶油色系（`#F6F0DF` / `#FFFDF7`）；Dark Mode（`DarkKardoColors`）使用深墨畫布（`#141316` 頁面底色、`#1C1B20` 畫布、`#FAF7F0` 邊框、`#000000` 硬陰影），並刻意停用 Dynamic Color 以維持品牌視覺一致性。
+   - **掃描優先不變量**：即使在 Dark Mode，條碼區仍強制維持 `surfaceBarcode = #FFFFFF`、`textBarcode = #18181B`（`BarcodeBox` 邊框維持 `#18181B`），所有 10 種糖果色表面維持 `textOnCandy = #18181B`。
    - **圖示與顏色解耦**：Icon 不綁定預設顏色，使用者可從 10 種高對比粉彩糖果色中自由選擇：`yellow` (`#FFD43B`)、`peach` (`#FDBA74`)、`coral` (`#FDA4AF`)、`pink` (`#F9A8D4`)、`lilac` (`#D8B4FE`)、`sky` (`#93C5FD`)、`aqua` (`#67E8F9`)、`mint` (`#6EE7B7`)、`lime` (`#BEF264`)、`cloud` (`#E2E8F0`)。
-4. **文字對比規則**：在所有 10 種糖果色表面上**禁止使用白色文字**，一律使用深墨色 `#18181B`（次要說明文字 `#52525B`、停用/Placeholder `#A1A1AA`）。
-5. **字體規範**：一般 UI 與標題使用 `Outfit` + `Noto Sans TC`，條碼字串與自動偵測徽章使用 `Space Mono`。
-6. **圖示系統（Lucide Icons ＋ 品牌自製 SVG）**：
-   - 一般 UI 與通用分類圖示統一採用 **[Lucide Icons](https://lucide.dev/icons/)** 作為圖示庫。
-   - 台灣在地通路／品牌圖示（例如 **7-ELEVEN、全家 FamilyMart、全聯** 等）不在 Lucide Icons 涵蓋範圍內；開發時需另行尋找合適圖示資源，或依 Tactile Neo-Pop 線條風格自行繪製 SVG（轉為 Android Vector Drawable / Compose `ImageVector`）。
+4. **文字對比規則**：在所有 10 種糖果色表面上**禁止使用白色文字**，一律使用深墨色 `#18181B`（Light Mode 次要說明文字 `#52525B`、停用/Placeholder `#A1A1AA`；Dark Mode 主文字 `#FAF7F0`、次要文字 `#B4B4BC`、停用 `#71717A`）。
+5. **字體規範**：一般 UI 與標題使用 `Outfit` + `Noto Sans TC`（Android 內建 `Outfit` 與 `Space Mono` 字型檔，繁體中文使用系統 CJK 回退），條碼字串、Monospace 輸入與自動偵測徽章使用 `Space Mono`。
+6. **圖示系統與啟動圖示（24 款內建單色 `KardoCardIcon` ＋ Kardo v1 App Icon）**：
+   - `core:designsystem` 內建 24 款單色 `KardoCardIcon` 向量圖示：4 款載具與台灣在地通路／品牌自製 SVG（發票載具、7-ELEVEN、全家 FamilyMart、全聯 PX Mart）搭配 20 款 **[Lucide Icons](https://lucide.dev/icons/)** 通用生活消費分類圖示。
+   - 應用程式啟動圖示（`design/appicon/`）採用 Kardo v1 Tactile Neo-Pop 設計，並搭配同底色的 Android Splash Screen。
 
 ---
 

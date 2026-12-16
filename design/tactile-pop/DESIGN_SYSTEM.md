@@ -11,7 +11,7 @@
 
 1. **實體觸感（Physical Tactility）**：所有可互動元素皆擁有 `2px` 深墨實線邊框與 **零模糊硬陰影（Zero-Blur Hard Offset Shadow）**；點擊時元件向右下位移 `2px` 並收起陰影，模擬實體按鍵「被按下去」的物理回饋。
 2. **高對比掃描優先（Scan-First High Contrast）**：條碼區塊固定使用純白底（`#FFFFFF`）與極深墨黑（`#18181B`），確保商店條碼掃描器在任何環境都能穩定讀取。
-3. **暖奶油畫布與糖果色識別（Warm Cream & Candy-Pop）**：以暖奶油米色（`#F6F0DF` / `#FFFDF7`）取代刺眼純白或冷灰，搭配五種高辨識度粉彩糖果色（黃、薄荷綠、天空藍、珊瑚粉、丁香紫）作為通路與功能識別色。
+3. **暖奶油畫布與糖果色識別（Warm Cream & Candy-Pop）**：以暖奶油米色（`#F6F0DF` / `#FFFDF7`）取代刺眼純白或冷灰（並支援深色實體卡匣 Dark Mode，停用 Dynamic Color），搭配 **10 種高對比粉彩糖果色（圖示與顏色解耦）** 與 **5 種語意強調色（黃、薄荷綠、天空藍、珊瑚粉、丁香紫）** 作為通路與功能識別色。
 4. **上條碼、下選單（Top Barcode, Bottom Strip）**：桌面小工具與主預覽卡匣將條碼置於上方（方便遞出掃描），圓角方塊槽位（Squircle Slots）置於下方（單手拇指秒切）。
 
 ---
@@ -85,7 +85,7 @@
 | `surface.muted` | `#F4F4F5` | `#323138` | 虛線新增槽位底色 |
 | `surface.disabled` | `#E4E4E7` | `#2E2D33` | 禁用元件底色 |
 | `surface.focus` / `editing` | `#FEF9C3` | `#3B341E` | Focus 與編輯中淡底 |
-| `surface.barcode` | `#FFFFFF` | `#FFFFFF` | **不變量**：深色模式仍強制純白底 |
+| `surface.barcode` | `#FFFFFF` | `#FFFFFF` | **不變量**：深色模式仍強制純白底（`BarcodeBox` 邊框亦維持 `#18181B`） |
 | `text.primary` | `#18181B` | `#FAF7F0` | 主文字 |
 | `text.secondary` | `#52525B` | `#B4B4BC` | 次要說明文字 |
 | `text.muted` | `#A1A1AA` | `#71717A` | Placeholder / 禁用文字 |
@@ -100,6 +100,8 @@
 
 ## 3. 文字系統（Typography）
 
+> Android 端內建 `Outfit` 與 `Space Mono` 字型資源，繁體中文採用系統 CJK 字型回退（Web 原型對照 `Noto Sans TC`）。
+
 | 角色 | 字體族 | 大小 | 字重 | 行高 | 字距 | Compose `TextStyle` 參考 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Desktop Clock** | `Outfit` | `44px` | `800` | `1.0` | `-0.02em` | `44.sp, FontWeight.ExtraBold` |
@@ -109,6 +111,7 @@
 | **Section Title** | `Outfit` + `Noto Sans TC` | `15px` | `800` | `1.3` | `0` | `15.sp, FontWeight.ExtraBold` |
 | **Body Lead** | `Outfit` + `Noto Sans TC` | `14px` | `500` | `1.5` | `0` | `14.sp, FontWeight.Medium` |
 | **Button / Input / List Title** | `Outfit` + `Noto Sans TC` | `13px` | `700–800` | `1.3` | `0` | `13.sp, FontWeight.Bold/ExtraBold` |
+| **Input Mono** | `Space Mono` | `12px` | `700` | `1.4` | `0.05em` | `12.sp, FontWeight.Bold` |
 | **Card Label / Hint / Mono Top** | `Outfit` / `Space Mono` | `12px` | `600–800` | `1.4` | `0` (`0.05em` mono) | `12.sp, FontWeight.Bold` |
 | **List Sub / Micro Label** | `Space Mono` / `Noto Sans TC` | `11px` | `700–800` | `1.3` | `0` | `11.sp, FontWeight.Bold` |
 | **Auto-Detect Badge** | `Space Mono` | `10px` | `700` | `1.2` | `0` | `10.sp, FontWeight.Bold` |
@@ -127,6 +130,7 @@
 ### 4.2 圓角規範（Corner Radii）
 - `8px` (`--tp-radius-xs`): Checkbox、Preview 小徽章
 - `10px` (`--tp-radius-sm`): Input 輸入框、Icon Picker 方格、SM 按鈕
+- `11px` (`--tp-radius-compact-slot` / `KardoShapes.compactSlot`): 緊湊型 Keytag 槽位
 - `12px` (`--tp-radius-md`): 標準按鈕（Primary / Delete / Toggle）、List Icon
 - `14px` (`--tp-radius-squircle`): Keytag 切圓角方塊槽位（`sq-slot`）、Dock Icon
 - `16px` (`--tp-radius-lg`): 列表卡片、Barcode Box、Form Block、Preview Card、DeckNote、FAB
@@ -137,7 +141,7 @@
 
 ### 4.3 硬陰影與按壓物理公式（Hard Offset Shadow & Press Physics）
 
-> 核心原則：**禁止使用任何模糊半徑（blur = 0）**，陰影顏色固定為 `#18181B`。
+> 核心原則：**禁止使用任何模糊半徑（blur = 0）**，Light Mode 陰影與邊框固定為 `#18181B`；Dark Mode 邊框切換為 `#FAF7F0`、硬陰影切換為 `#000000`。
 
 | 層級 | Token | 值 | 適用元件 |
 | :--- | :--- | :--- | :--- |
@@ -169,11 +173,15 @@
 | **Dashed (`.tp-btn--dashed`)** | `#F4F4F5` | `#18181B` | `2px dashed #18181B` | `none` | 底色 `#FFFFFF` / `2px 2px` | `translate(2,2)` / `none` | 同上 |
 | **FAB (`.tp-fab`)** | `#FFD43B` | `#18181B` | `2px solid #18181B` | `4px 4px 0` | `translate(-1,-1)` / `5px 5px` | `translate(2,2)` / `2px 2px` | `54×54px`, radius `16px` |
 
-### 5.2 Keytag 槽位（`sq-slot`）
-- **Standard**：`48 × 48px`，圓角 `14px`，內含 `19px` SVG 圖示 + `9px` 精簡名稱（`mini-tag`）。
-- **Compact（緊湊小工具）**：`38 × 38px`，圓角 `11px`，隱藏 `mini-tag`。
-- **Active 選中態**：依卡片使用者自選的 `data-tone` 套用對應的 10 種色票之一，並向左上浮起 `(-1px, -1px)`、陰影強化為 `3px 3px 0 #18181B`。
-- **Add Slot（新增槽位）**：`#F4F4F5` 底色 + `2px dashed #18181B` + 無陰影。
+### 5.2 Keytag 槽位（`sq-slot` / `KardoKeytagSlot`）
+- **App Compose (`KardoKeytagSlot`)**：
+  - **Standard**：`56 × 56dp`，圓角 `14dp`（`shapes.squircle`），內含 `24dp` 圖示 + `9sp` 精簡名稱（`mini-tag`）。
+  - **Compact**：`38 × 38dp`，圓角 `11dp`（`shapes.compactSlot`），內含 `17dp` 圖示，隱藏 `mini-tag`（用於 `CreateEditScreen` 快速挑選列）。
+- **Glance Widget (`KardoWidget`)**：
+  - **Standard**：`48 × 48dp`，圓角 `14dp`，內含 `20dp` 圖示（無文字標籤）。
+  - **Compact**：`36 × 36dp`，圓角 `11dp`，內含 `18dp` 圖示（當 `height < 140dp` 或 `width < 240dp` 時啟用）。
+- **Active 選中態**：依卡片使用者自選的 `tone` 套用對應的 10 種色票之一，並向左上浮起 `(-1dp, -1dp)`、陰影強化為 `3dp 3dp 0`。
+- **Add Slot（新增槽位）**：`surfaceMuted` 底色 + `2dp dashed` 邊框 + 無陰影。
 
 ### 5.3 輸入框（`pop-input`）
 - **Default**：底色 `#FFFDF7`、邊框 `1.5px solid #18181B`、圓角 `10px`、內距 `9px 11px`。
@@ -192,6 +200,11 @@
   - **Default**：`1.5px solid #18181B` 邊框、無陰影、無打勾。
   - **Hover**：向左上浮起 `(-1px, -1px)` + `2px 2px 0 #18181B` 硬陰影。
   - **Selected**：`2px solid #18181B` 邊框 + `2px 2px 0 #18181B` 硬陰影 + `(-1px, -1px)` 位移 + 中央顯示 `#18181B` 的 `✓` 打勾符號。
+
+### 5.6 新增實作元件補充（Android Codebase）
+- **`KardoIconButton`**：包覆 Material 3 `FilledTonalIconButton`，將 `48dp` 最小觸控目標與 `40dp` 視覺方框分離，使 `2dp` 硬陰影緊貼視覺外框（支援 `surfaceElevated` 預設底色與糖果色自訂底色，如儲存黃、刪除珊瑚粉）。
+- **`BarcodeDisplayCard`**：掃描優先條碼展示卡匣，上方為固定 `50dp` 高的純白底（`#FFFFFF`）＋深墨線條（`#18181B`）1D 條碼，下方左側顯示卡片名稱、右側顯示 Monospace 條碼字串，絕不顯示分類 Tag。
+- **24 款單色圖示系統（`KardoCardIcon`）**：`CreateEditScreen` 頂部顯示 5 個快速圖示槽位（將目前選中圖示排於首位）搭配 `+` 槽位開啟 4 欄 `ModalBottomSheet` 挑選全部 24 款內建單色圖示（4 款在地通路／載具 + 20 款 Lucide 分類圖示）。
 
 ---
 
