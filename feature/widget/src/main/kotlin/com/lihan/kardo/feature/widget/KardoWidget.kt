@@ -59,7 +59,8 @@ class KardoWidget : GlanceAppWidget() {
             val items by itemsFlow.collectAsState(initial = initialItems)
             val layoutConfig = WidgetLayoutConfig.fromSize(
                 widthDp = size.width.value,
-                heightDp = size.height.value
+                heightDp = size.height.value,
+                hasPinnedCarrier = items.any { it.isCarrier }
             )
             val resolved = WidgetStateResolver.resolve(
                 items = items,

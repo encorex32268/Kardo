@@ -37,15 +37,23 @@ class ChangePageAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
-        val delta = parameters[KEY_PAGE_DELTA] ?: return
+        val targetPage = parameters[KEY_TARGET_PAGE]
+        val delta = parameters[KEY_PAGE_DELTA]
+        if (targetPage == null && delta == null) return
         updateAppWidgetState(context, glanceId) { prefs ->
-            val current = prefs[KardoWidget.KEY_PAGE_INDEX] ?: 0
-            prefs[KardoWidget.KEY_PAGE_INDEX] = max(0, current + delta)
+            val nextPage = if (targetPage != null) {
+                max(0, targetPage)
+            } else {
+                val current = prefs[KardoWidget.KEY_PAGE_INDEX] ?: 0
+                max(0, current + (delta ?: 0))
+            }
+            prefs[KardoWidget.KEY_PAGE_INDEX] = nextPage
         }
         KardoWidget().update(context, glanceId)
     }
 
     companion object {
         val KEY_PAGE_DELTA = ActionParameters.Key<Int>("page_delta")
+        val KEY_TARGET_PAGE = ActionParameters.Key<Int>("target_page")
     }
 }

@@ -73,8 +73,10 @@ internal fun KardoWidgetContent(
             activeItem = resolved.activeItem,
             barcodeBitmap = barcodeBitmap,
             showBarcodeText = layoutConfig.showBarcodeText,
+            isCompactSlot = layoutConfig.isCompactSlot,
             onBarcodeClick = barcodeDeepLinkAction,
             onEmptyClick = listDeepLinkAction,
+            onEditListClick = listDeepLinkAction,
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .defaultWeight()
@@ -97,8 +99,10 @@ private fun BarcodeSection(
     activeItem: BarcodeItem?,
     barcodeBitmap: Bitmap?,
     showBarcodeText: Boolean,
+    isCompactSlot: Boolean,
     onBarcodeClick: Action?,
     onEmptyClick: Action?,
+    onEditListClick: Action,
     modifier: GlanceModifier = GlanceModifier
 ) {
     val clickAction = if (activeItem != null) onBarcodeClick else onEmptyClick
@@ -112,27 +116,48 @@ private fun BarcodeSection(
     Column(modifier = boxModifier) {
         if (activeItem != null) {
             if (barcodeBitmap != null) {
-                Image(
-                    provider = ImageProvider(barcodeBitmap),
-                    contentDescription = context.getString(
-                        R.string.kardo_widget_barcode_content_description,
-                        activeItem.title
-                    ),
-                    contentScale = ContentScale.FillBounds,
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .defaultWeight()
-                )
+                if (showBarcodeText) {
+                    Box(
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .defaultWeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            provider = ImageProvider(barcodeBitmap),
+                            contentDescription = context.getString(
+                                R.string.kardo_widget_barcode_content_description,
+                                activeItem.title
+                            ),
+                            contentScale = ContentScale.FillBounds,
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        )
+                    }
+                } else {
+                    Image(
+                        provider = ImageProvider(barcodeBitmap),
+                        contentDescription = context.getString(
+                            R.string.kardo_widget_barcode_content_description,
+                            activeItem.title
+                        ),
+                        contentScale = ContentScale.FillBounds,
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .defaultWeight()
+                    )
+                }
             } else {
                 Spacer(modifier = GlanceModifier.defaultWeight())
             }
 
-            if (showBarcodeText) {
-                Spacer(modifier = GlanceModifier.height(6.dp))
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Spacer(modifier = GlanceModifier.height(6.dp))
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showBarcodeText) {
                     Text(
                         text = activeItem.title,
                         maxLines = 1,
@@ -154,7 +179,15 @@ private fun BarcodeSection(
                             fontFamily = FontFamily.Monospace
                         )
                     )
+                    Spacer(modifier = GlanceModifier.width(8.dp))
+                } else {
+                    Spacer(modifier = GlanceModifier.defaultWeight())
                 }
+                CompactEditButton(
+                    contentDescription = context.getString(R.string.kardo_widget_edit_content_description),
+                    isCompact = !showBarcodeText || isCompactSlot,
+                    onClick = onEditListClick
+                )
             }
         } else {
             Box(
@@ -176,6 +209,30 @@ private fun BarcodeSection(
 }
 
 @Composable
+private fun CompactEditButton(
+    contentDescription: String,
+    isCompact: Boolean,
+    onClick: Action
+) {
+    val buttonSize = if (isCompact) 24.dp else 28.dp
+    Box(
+        modifier = GlanceModifier
+            .size(buttonSize)
+            .background(SingleColorProvider(KardoPalette.Zinc100))
+            .cornerRadius(8.dp)
+            .clickable(onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(DesignSystemR.drawable.ic_edit),
+            contentDescription = contentDescription,
+            colorFilter = ColorFilter.tint(SingleColorProvider(KardoPalette.Zinc900)),
+            modifier = GlanceModifier.size(14.dp)
+        )
+    }
+}
+
+@Composable
 private fun BottomSlotStrip(
     context: Context,
     resolved: WidgetResolvedState,
@@ -183,6 +240,11 @@ private fun BottomSlotStrip(
     onEditListClick: Action
 ) {
     val slotSize = layoutConfig.slotSizeDp.dp
+    val paginationWidth = layoutConfig.paginationWidthDp.dp
+    val slotGap = layoutConfig.slotGapDp.dp
+    val paginationGap = layoutConfig.paginationGapDp.dp
+    val dividerGap = layoutConfig.dividerGapDp.dp
+    val dividerHeight = if (layoutConfig.isCompactSlot) 20.dp else 24.dp
     val cornerRadius = if (layoutConfig.isCompactSlot) 11.dp else 14.dp
     val innerCornerRadius = if (layoutConfig.isCompactSlot) 9.dp else 12.dp
     val iconSize = if (layoutConfig.isCompactSlot) 18.dp else 20.dp
@@ -191,70 +253,107 @@ private fun BottomSlotStrip(
         modifier = GlanceModifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (resolved.hasPrevPage) {
-            PaginationButton(
-                iconRes = R.drawable.ic_widget_chevron_left,
-                contentDescription = context.getString(R.string.kardo_widget_prev_page_content_description),
-                sizeDp = slotSize,
-                onClick = actionParametersOf(
-                    ChangePageAction.KEY_PAGE_DELTA to -1
-                )
-            )
-            Spacer(modifier = GlanceModifier.width(6.dp))
-        }
-
-        resolved.visibleItems.forEachIndexed { index, item ->
-            if (index > 0) {
-                Spacer(modifier = GlanceModifier.width(8.dp))
-            }
-            val isSelected = item.id == resolved.activeItem?.id
-            val selectAction = actionRunCallback<SelectBarcodeAction>(
-                actionParametersOf(
-                    SelectBarcodeAction.KEY_BARCODE_ID to item.id
-                )
-            )
+        val pinnedCarrier = resolved.pinnedCarrier
+        if (pinnedCarrier != null) {
             SlotItem(
-                item = item,
-                isSelected = isSelected,
+                item = pinnedCarrier,
+                isSelected = pinnedCarrier.id == resolved.activeItem?.id,
                 slotSize = slotSize,
                 cornerRadius = cornerRadius,
                 innerCornerRadius = innerCornerRadius,
                 iconSize = iconSize,
-                onClick = selectAction
-            )
-        }
-
-        if (resolved.activeItem == null) {
-            AddSlotButton(
-                contentDescription = context.getString(R.string.kardo_widget_add_content_description),
-                slotSize = slotSize,
-                iconSize = iconSize,
-                onClick = onEditListClick
-            )
-        }
-
-        if (resolved.hasNextPage) {
-            Spacer(modifier = GlanceModifier.width(6.dp))
-            PaginationButton(
-                iconRes = R.drawable.ic_widget_chevron_right,
-                contentDescription = context.getString(R.string.kardo_widget_next_page_content_description),
-                sizeDp = slotSize,
-                onClick = actionParametersOf(
-                    ChangePageAction.KEY_PAGE_DELTA to 1
+                onClick = actionRunCallback<SelectBarcodeAction>(
+                    actionParametersOf(
+                        SelectBarcodeAction.KEY_BARCODE_ID to pinnedCarrier.id
+                    )
                 )
             )
+            if (resolved.visibleItems.isNotEmpty()) {
+                ZoneDivider(gapDp = dividerGap, heightDp = dividerHeight)
+            }
         }
 
-        Spacer(modifier = GlanceModifier.defaultWeight())
+        Row(
+            modifier = GlanceModifier.defaultWeight(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            resolved.visibleItems.forEachIndexed { index, item ->
+                val isSelected = item.id == resolved.activeItem?.id
+                val selectAction = actionRunCallback<SelectBarcodeAction>(
+                    actionParametersOf(
+                        SelectBarcodeAction.KEY_BARCODE_ID to item.id
+                    )
+                )
+                Box(
+                    modifier = if (index < resolved.visibleItems.lastIndex) {
+                        GlanceModifier.padding(end = slotGap)
+                    } else {
+                        GlanceModifier
+                    }
+                ) {
+                    SlotItem(
+                        item = item,
+                        isSelected = isSelected,
+                        slotSize = slotSize,
+                        cornerRadius = cornerRadius,
+                        innerCornerRadius = innerCornerRadius,
+                        iconSize = iconSize,
+                        onClick = selectAction
+                    )
+                }
+            }
 
-        Spacer(modifier = GlanceModifier.width(8.dp))
+            if (resolved.activeItem == null) {
+                AddSlotButton(
+                    contentDescription = context.getString(R.string.kardo_widget_add_content_description),
+                    slotSize = slotSize,
+                    iconSize = iconSize,
+                    onClick = onEditListClick
+                )
+            }
 
-        EditSlotButton(
-            contentDescription = context.getString(R.string.kardo_widget_edit_content_description),
-            slotSize = slotSize,
-            iconSize = iconSize,
-            onClick = onEditListClick
-        )
+            Spacer(modifier = GlanceModifier.defaultWeight())
+
+            if (resolved.totalPages > 1) {
+                val nextTargetPage = (resolved.currentPage + 1) % resolved.totalPages
+                Box(modifier = GlanceModifier.padding(start = paginationGap)) {
+                    CyclicPaginationButton(
+                        contentDescription = context.getString(R.string.kardo_widget_next_page_content_description),
+                        widthDp = paginationWidth,
+                        heightDp = slotSize,
+                        currentPage = resolved.currentPage,
+                        totalPages = resolved.totalPages,
+                        isCompact = layoutConfig.isCompactSlot,
+                        onClick = actionParametersOf(
+                            ChangePageAction.KEY_TARGET_PAGE to nextTargetPage
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoneDivider(
+    gapDp: androidx.compose.ui.unit.Dp,
+    heightDp: androidx.compose.ui.unit.Dp
+) {
+    Box(
+        modifier = GlanceModifier.padding(horizontal = gapDp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .width(1.dp)
+                .height(heightDp)
+                .background(
+                    ColorProvider(
+                        day = KardoPalette.Zinc400,
+                        night = KardoPalette.DarkTextMuted
+                    )
+                )
+        ) {}
     }
 }
 
@@ -355,59 +454,48 @@ private fun AddSlotButton(
 }
 
 @Composable
-private fun PaginationButton(
-    @DrawableRes iconRes: Int,
+private fun CyclicPaginationButton(
     contentDescription: String,
-    sizeDp: androidx.compose.ui.unit.Dp,
+    widthDp: androidx.compose.ui.unit.Dp,
+    heightDp: androidx.compose.ui.unit.Dp,
+    currentPage: Int,
+    totalPages: Int,
+    isCompact: Boolean,
     onClick: androidx.glance.action.ActionParameters
 ) {
     Box(
         modifier = GlanceModifier
-            .width(32.dp)
-            .height(sizeDp)
+            .width(widthDp)
+            .height(heightDp)
             .background(ImageProvider(R.drawable.bg_kardo_widget_slot_unselected))
             .clickable(actionRunCallback<ChangePageAction>(onClick)),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            provider = ImageProvider(iconRes),
-            contentDescription = contentDescription,
-            colorFilter = ColorFilter.tint(
-                ColorProvider(
-                    day = KardoPalette.Zinc900,
-                    night = KardoPalette.DarkTextPrimary
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_widget_chevron_right),
+                contentDescription = contentDescription,
+                colorFilter = ColorFilter.tint(
+                    ColorProvider(
+                        day = KardoPalette.Zinc900,
+                        night = KardoPalette.DarkTextPrimary
+                    )
+                ),
+                modifier = GlanceModifier.size(if (isCompact) 14.dp else 16.dp)
+            )
+            Text(
+                text = "${currentPage + 1}/$totalPages",
+                maxLines = 1,
+                style = TextStyle(
+                    color = ColorProvider(
+                        day = KardoPalette.Zinc600,
+                        night = KardoPalette.DarkTextSecondary
+                    ),
+                    fontSize = if (isCompact) 8.sp else 9.sp,
+                    fontWeight = FontWeight.Bold
                 )
-            ),
-            modifier = GlanceModifier.size(18.dp)
-        )
-    }
-}
-
-@Composable
-private fun EditSlotButton(
-    contentDescription: String,
-    slotSize: androidx.compose.ui.unit.Dp,
-    iconSize: androidx.compose.ui.unit.Dp,
-    onClick: Action
-) {
-    Box(
-        modifier = GlanceModifier
-            .size(slotSize)
-            .background(ImageProvider(R.drawable.bg_kardo_widget_slot_unselected))
-            .clickable(onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            provider = ImageProvider(DesignSystemR.drawable.ic_edit),
-            contentDescription = contentDescription,
-            colorFilter = ColorFilter.tint(
-                ColorProvider(
-                    day = KardoPalette.Zinc900,
-                    night = KardoPalette.DarkTextPrimary
-                )
-            ),
-            modifier = GlanceModifier.size(iconSize)
-        )
+            )
+        }
     }
 }
 
@@ -485,6 +573,7 @@ private fun KardoWidgetEmptyPreview() {
         context = context,
         resolved = WidgetResolvedState(
             activeItem = null,
+            pinnedCarrier = null,
             visibleItems = emptyList(),
             currentPage = 0,
             totalPages = 0,
@@ -542,7 +631,11 @@ private fun KardoWidgetPopulatedPreview() {
             savedPageIndex = 0,
             maxVisibleSlots = 4
         ),
-        layoutConfig = WidgetLayoutConfig.fromSize(widthDp = 360f, heightDp = 224f),
+        layoutConfig = WidgetLayoutConfig.fromSize(
+            widthDp = 360f,
+            heightDp = 224f,
+            hasPinnedCarrier = true
+        ),
         barcodeBitmap = previewBitmap
     )
 }
