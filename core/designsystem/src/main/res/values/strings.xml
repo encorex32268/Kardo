@@ -6,6 +6,24 @@
     <string name="card_icon_px_mart">全聯</string>
     <string name="card_icon_coffee">咖啡</string>
     <string name="card_icon_fuel">中油</string>
+    <string name="card_icon_shopping_bag">購物</string>
+    <string name="card_icon_supermarket">量販</string>
+    <string name="card_icon_store">商店</string>
+    <string name="card_icon_tag">會員</string>
+    <string name="card_icon_utensils">餐飲</string>
+    <string name="card_icon_cup_soda">飲品</string>
+    <string name="card_icon_cake">甜點</string>
+    <string name="card_icon_car">停車</string>
+    <string name="card_icon_train">交通</string>
+    <string name="card_icon_bike">單車</string>
+    <string name="card_icon_pill">藥妝</string>
+    <string name="card_icon_heart">健康</string>
+    <string name="card_icon_dumbbell">健身</string>
+    <string name="card_icon_paw_print">寵物</string>
+    <string name="card_icon_film">電影</string>
+    <string name="card_icon_book_open">書店</string>
+    <string name="card_icon_gamepad">遊戲</string>
+    <string name="card_icon_gift">禮物</string>
 
     <!-- Card Tones -->
     <string name="card_tone_yellow">亮黃</string>

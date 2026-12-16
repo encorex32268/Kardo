@@ -60,6 +60,7 @@ fun KardoKeytagSlot(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     slotSize: KardoSlotSize = KardoSlotSize.Standard,
+    showLabel: Boolean = (slotSize == KardoSlotSize.Standard),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val colors = KardoTheme.colors
@@ -147,7 +148,7 @@ fun KardoKeytagSlot(
                     tint = foregroundColor,
                     modifier = Modifier.size(iconSize)
                 )
-                if (slotSize == KardoSlotSize.Standard) {
+                if (showLabel) {
                     Text(
                         text = label,
                         style = typography.slotMiniTag,
