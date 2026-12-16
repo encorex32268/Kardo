@@ -3,6 +3,7 @@ package com.lihan.kardo.feature.barcode.presentation.home
 import androidx.compose.runtime.Immutable
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
+import com.lihan.kardo.core.domain.ThemeMode
 
 @Immutable
 data class KardoHomeSlotUi(
@@ -19,6 +20,7 @@ data class KardoHomeState(
     val activeSlotId: String? = null,
     val activeBarcodeModules: BooleanArray = BooleanArray(0),
     val isPreviewNoteDismissed: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isLoading: Boolean = true
 ) {
     val activeSlot: KardoHomeSlotUi?
@@ -31,6 +33,7 @@ data class KardoHomeState(
         if (activeSlotId != other.activeSlotId) return false
         if (!activeBarcodeModules.contentEquals(other.activeBarcodeModules)) return false
         if (isPreviewNoteDismissed != other.isPreviewNoteDismissed) return false
+        if (themeMode != other.themeMode) return false
         if (isLoading != other.isLoading) return false
         return true
     }
@@ -40,6 +43,7 @@ data class KardoHomeState(
         result = 31 * result + (activeSlotId?.hashCode() ?: 0)
         result = 31 * result + activeBarcodeModules.contentHashCode()
         result = 31 * result + isPreviewNoteDismissed.hashCode()
+        result = 31 * result + themeMode.hashCode()
         result = 31 * result + isLoading.hashCode()
         return result
     }
@@ -50,6 +54,7 @@ sealed interface KardoHomeAction {
     data object OnAddSlotClick : KardoHomeAction
     data object OnBarcodeClick : KardoHomeAction
     data object OnDismissPreviewNote : KardoHomeAction
+    data class OnToggleTheme(val currentlyDark: Boolean) : KardoHomeAction
 }
 
 sealed interface KardoHomeEvent {

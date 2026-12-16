@@ -3,6 +3,8 @@ package com.lihan.kardo.feature.barcode.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lihan.kardo.core.domain.Result
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.domain.ThemePreferencesRepository
 import com.lihan.kardo.feature.barcode.domain.BarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.BarcodeRepository
 import com.lihan.kardo.feature.barcode.domain.BarcodeTypeDetector
@@ -20,7 +22,8 @@ import kotlinx.coroutines.launch
 class KardoHomeViewModel(
     barcodeRepository: BarcodeRepository,
     private val barcodeMatrixEncoder: BarcodeMatrixEncoder,
-    private val homePreferencesRepository: HomePreferencesRepository
+    private val homePreferencesRepository: HomePreferencesRepository,
+    private val themePreferencesRepository: ThemePreferencesRepository
 ) : ViewModel() {
 
     private val selectedSlotId = MutableStateFlow<String?>(null)
@@ -30,8 +33,9 @@ class KardoHomeViewModel(
     val state = combine(
         barcodeRepository.observeSelectedBarcodes(),
         selectedSlotId,
-        homePreferencesRepository.observeIsPreviewNoteDismissed()
-    ) { items, currentId, isPreviewNoteDismissed ->
+        homePreferencesRepository.observeIsPreviewNoteDismissed(),
+        themePreferencesRepository.observeThemeMode()
+    ) { items, currentId, isPreviewNoteDismissed, themeMode ->
         val slots = items.map { item ->
             KardoHomeSlotUi(
                 id = item.id,
@@ -57,6 +61,7 @@ class KardoHomeViewModel(
             activeSlotId = activeSlot?.id,
             activeBarcodeModules = modules,
             isPreviewNoteDismissed = isPreviewNoteDismissed,
+            themeMode = themeMode,
             isLoading = false
         )
     }.stateIn(
@@ -87,6 +92,13 @@ class KardoHomeViewModel(
             KardoHomeAction.OnDismissPreviewNote -> {
                 viewModelScope.launch {
                     homePreferencesRepository.dismissPreviewNote()
+                }
+            }
+
+            is KardoHomeAction.OnToggleTheme -> {
+                val nextMode = if (action.currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
+                viewModelScope.launch {
+                    themePreferencesRepository.setThemeMode(nextMode)
                 }
             }
         }

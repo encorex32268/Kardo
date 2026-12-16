@@ -1,10 +1,11 @@
 <resources>
     <!-- App / Home -->
     <string name="kardo_home_title">Kardo</string>
-    <string name="kardo_home_syncing">同步中</string>
     <string name="kardo_home_empty_hint">卡匣目前是空的！\n點一下下方「+」把常用條碼加進來</string>
     <string name="kardo_home_preview_note">此處為桌面小工具即時預覽，點擊下方槽位即可切換條碼。</string>
     <string name="cd_dismiss_preview_note">關閉預覽提示</string>
+    <string name="cd_switch_to_light_theme">切換為淺色主題</string>
+    <string name="cd_switch_to_dark_theme">切換為深色主題</string>
 
     <!-- List -->
     <string name="kardo_list_title">條碼清單</string>
@@ -17,6 +18,8 @@
     <string name="create_barcode_title">新增條碼</string>
     <string name="edit_barcode_title">編輯條碼</string>
     <string name="section_icon_and_color">圖示與顏色</string>
+    <string name="icon_picker_title">選擇圖示</string>
+    <string name="cd_more_icons">更多圖示</string>
     <string name="section_content_input">條碼內容</string>
     <string name="section_live_preview">即時預覽</string>
     <string name="label_title_placeholder">名稱（例：手機條碼、7-ELEVEN）</string>

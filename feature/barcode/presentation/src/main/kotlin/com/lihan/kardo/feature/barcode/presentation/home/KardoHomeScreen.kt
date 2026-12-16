@@ -1,6 +1,7 @@
 package com.lihan.kardo.feature.barcode.presentation.home
 
 import android.content.res.Configuration
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,13 +30,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lihan.kardo.core.designsystem.component.KardoAddSlot
 import com.lihan.kardo.core.designsystem.component.KardoCard
 import com.lihan.kardo.core.designsystem.component.KardoCardVariant
+import com.lihan.kardo.core.designsystem.component.KardoIconButton
 import com.lihan.kardo.core.designsystem.component.KardoKeytagSlot
-import com.lihan.kardo.core.designsystem.component.KardoSyncChip
 import com.lihan.kardo.core.designsystem.component.KardoTopAppBar
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.icon.KardoIcons
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
+import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
@@ -71,6 +73,12 @@ fun KardoHomeScreen(
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
     val typography = KardoTheme.typography
+    val systemDark = isSystemInDarkTheme()
+    val isDarkTheme = when (state.themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -79,10 +87,19 @@ fun KardoHomeScreen(
             KardoTopAppBar(
                 title = stringResource(R.string.kardo_home_title),
                 actions = {
-                    KardoSyncChip(
-                        label = stringResource(R.string.kardo_home_syncing),
-                        showSyncIcon = true,
-                        modifier = Modifier.padding(end = spacing.lg)
+                    KardoIconButton(
+                        onClick = {
+                            onAction(KardoHomeAction.OnToggleTheme(currentlyDark = isDarkTheme))
+                        },
+                        icon = if (isDarkTheme) KardoIcons.Sun else KardoIcons.Moon,
+                        contentDescription = stringResource(
+                            if (isDarkTheme) {
+                                R.string.cd_switch_to_light_theme
+                            } else {
+                                R.string.cd_switch_to_dark_theme
+                            }
+                        ),
+                        modifier = Modifier.padding(end = spacing.xs)
                     )
                 }
             )

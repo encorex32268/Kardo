@@ -8,12 +8,14 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeHomePreferencesRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeThemePreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -59,7 +61,8 @@ class KardoHomeViewModelTest {
         val viewModel = KardoHomeViewModel(
             repository,
             ZxingBarcodeMatrixEncoder(),
-            FakeHomePreferencesRepository()
+            FakeHomePreferencesRepository(),
+            FakeThemePreferencesRepository()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -78,7 +81,8 @@ class KardoHomeViewModelTest {
         val viewModel = KardoHomeViewModel(
             repository,
             ZxingBarcodeMatrixEncoder(),
-            FakeHomePreferencesRepository()
+            FakeHomePreferencesRepository(),
+            FakeThemePreferencesRepository()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -98,7 +102,8 @@ class KardoHomeViewModelTest {
         val viewModel = KardoHomeViewModel(
             FakeBarcodeRepository(),
             ZxingBarcodeMatrixEncoder(),
-            FakeHomePreferencesRepository()
+            FakeHomePreferencesRepository(),
+            FakeThemePreferencesRepository()
         )
         viewModel.onAction(KardoHomeAction.OnAddSlotClick)
         assertThat(viewModel.events.first()).isEqualTo(KardoHomeEvent.NavigateToList)
@@ -109,7 +114,8 @@ class KardoHomeViewModelTest {
         val emptyViewModel = KardoHomeViewModel(
             FakeBarcodeRepository(),
             ZxingBarcodeMatrixEncoder(),
-            FakeHomePreferencesRepository()
+            FakeHomePreferencesRepository(),
+            FakeThemePreferencesRepository()
         )
         backgroundScope.launch(testDispatcher) { emptyViewModel.state.collect {} }
         emptyViewModel.onAction(KardoHomeAction.OnBarcodeClick)
@@ -123,7 +129,8 @@ class KardoHomeViewModelTest {
         val viewModel = KardoHomeViewModel(
             repository,
             ZxingBarcodeMatrixEncoder(),
-            FakeHomePreferencesRepository()
+            FakeHomePreferencesRepository(),
+            FakeThemePreferencesRepository()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -141,7 +148,8 @@ class KardoHomeViewModelTest {
         val viewModel = KardoHomeViewModel(
             FakeBarcodeRepository(),
             ZxingBarcodeMatrixEncoder(),
-            prefsRepository
+            prefsRepository,
+            FakeThemePreferencesRepository()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -152,9 +160,30 @@ class KardoHomeViewModelTest {
         val alreadyDismissedVm = KardoHomeViewModel(
             FakeBarcodeRepository(),
             ZxingBarcodeMatrixEncoder(),
-            FakeHomePreferencesRepository(initialDismissed = true)
+            FakeHomePreferencesRepository(initialDismissed = true),
+            FakeThemePreferencesRepository()
         )
         backgroundScope.launch(testDispatcher) { alreadyDismissedVm.state.collect {} }
         assertThat(alreadyDismissedVm.state.value.isPreviewNoteDismissed).isTrue()
+    }
+
+    @Test
+    fun `toggling theme switches between DARK and LIGHT from SYSTEM default`() = runTest {
+        val themePrefs = FakeThemePreferencesRepository()
+        val viewModel = KardoHomeViewModel(
+            FakeBarcodeRepository(),
+            ZxingBarcodeMatrixEncoder(),
+            FakeHomePreferencesRepository(),
+            themePrefs
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.themeMode).isEqualTo(ThemeMode.SYSTEM)
+
+        viewModel.onAction(KardoHomeAction.OnToggleTheme(currentlyDark = false))
+        assertThat(viewModel.state.value.themeMode).isEqualTo(ThemeMode.DARK)
+
+        viewModel.onAction(KardoHomeAction.OnToggleTheme(currentlyDark = true))
+        assertThat(viewModel.state.value.themeMode).isEqualTo(ThemeMode.LIGHT)
     }
 }
