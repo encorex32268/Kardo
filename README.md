@@ -10,6 +10,7 @@
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.02.01-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![Jetpack Glance](https://img.shields.io/badge/Jetpack%20Glance-1.1.1-3DDC84?logo=android&logoColor=white)](https://developer.android.com/develop/ui/compose/glance)
 [![Android API](https://img.shields.io/badge/API-24%20--%2037-18181B)](https://developer.android.com/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 </div>
 
@@ -129,3 +130,14 @@ cd Kardo
 - [AI Coding Agent 協作指引 (`AGENTS.md`)](AGENTS.md)
 - [Tactile Neo-Pop 設計系統規範 (`design/tactile-pop/DESIGN_SYSTEM.md`)](design/tactile-pop/DESIGN_SYSTEM.md)
 - [OpenSpec 規格與變更記錄 (`openspec/`)](openspec/)
+
+---
+
+## 授權與聲明 (License & Acknowledgments)
+
+- **授權條款**：本專案採用 [Apache License 2.0](LICENSE) 授權。
+- **第三方資源致謝**：
+  - **字型**：`Outfit` 與 `Space Mono`（SIL Open Font License 1.1，來源：Google Fonts）
+  - **圖示**：20 款生活消費分類圖示來自 [Lucide Icons](https://lucide.dev/)（ISC License）
+  - **條碼編碼**：[ZXing Core](https://github.com/zxing/zxing)（Apache License 2.0）
+- **商標免責聲明**：本專案內建之 7-ELEVEN、全家 FamilyMart、全聯 PX Mart 等名稱與單色圖示，其商標及相關權利皆歸原所屬公司所有。本專案僅供使用者管理與辨識個人會員條碼之用，與上述品牌無任何官方合作、贊助或授權關係。

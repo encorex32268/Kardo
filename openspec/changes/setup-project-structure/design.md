@@ -2,7 +2,7 @@
 
 ## Context
 
-動機請參閱 [proposal.md](file:///Users/lihan/AndroidStudioProjects/Kardo/openspec/changes/setup-project-structure/proposal.md)，規範性需求請參閱 [specs/project-structure/spec.md](file:///Users/lihan/AndroidStudioProjects/Kardo/openspec/changes/setup-project-structure/specs/project-structure/spec.md) 與 [specs/core-foundation/spec.md](file:///Users/lihan/AndroidStudioProjects/Kardo/openspec/changes/setup-project-structure/specs/core-foundation/spec.md)。
+動機請參閱 [proposal.md](proposal.md)，規範性需求請參閱 [specs/project-structure/spec.md](specs/project-structure/spec.md) 與 [specs/core-foundation/spec.md](specs/core-foundation/spec.md)。
 
 目前專案使用 Gradle `9.6.0`、AGP `9.5.3`、Kotlin `2.2.10`、Compose BOM `2026.02.01`、Daemon JVM `25`、`minSdk = 24`、`compileSdk = 37`、`targetSdk = 37`、`applicationId = "com.lihan.kardo"`，且僅有單一 `:app` 範本模組。
 
