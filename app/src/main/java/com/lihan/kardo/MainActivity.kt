@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private var pendingDeepLink by mutableStateOf<KardoDeepLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         pendingDeepLink = KardoDeepLink.parse(intent?.dataString)
         enableEdgeToEdge()
