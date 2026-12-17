@@ -2,9 +2,33 @@ plugins {
     alias(libs.plugins.convention.android.application.compose)
 }
 
+val releaseKeystorePath = providers.environmentVariable("KARDO_KEYSTORE_PATH").orNull
+val releaseKeystorePassword = providers.environmentVariable("KARDO_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("KARDO_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("KARDO_KEY_PASSWORD").orNull
+
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
