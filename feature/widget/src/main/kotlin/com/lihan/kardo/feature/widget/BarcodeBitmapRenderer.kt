@@ -12,7 +12,7 @@ import kotlin.math.max
  * `#18181B` bars, bounded by target widget dimensions and Android 17 memory limits.
  */
 object BarcodeBitmapRenderer {
-    private const val DEFAULT_MAX_WIDTH_DP = 320
+    private val DEFAULT_MAX_WIDTH_DP = WidgetBitmapUtils.BARCODE_MAX_DISPLAY_WIDTH_DP.toInt()
     private const val DEFAULT_MAX_HEIGHT_DP = 72
     private const val BAR_INK_COLOR = 0xFF18181B.toInt()
 
@@ -25,13 +25,20 @@ object BarcodeBitmapRenderer {
     ): Bitmap? {
         if (modules.isEmpty() || maxWidthDp <= 0 || maxHeightDp <= 0) return null
 
+        val renderWidthDp = WidgetBitmapUtils.calculateBarcodeRenderWidthDp(
+            moduleCount = modules.size,
+            maxWidthDp = maxWidthDp
+        )
+        if (renderWidthDp <= 0) return null
+
+        val totalModules = modules.size + WidgetBitmapUtils.BARCODE_QUIET_ZONE_MODULES * 2
         val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
-        val targetWidthPx = max(1, (maxWidthDp * density).toInt())
+        val targetWidthPx = max(1, (renderWidthDp * density).toInt())
         val targetHeightPx = max(1, (maxHeightDp * density).toInt())
         val memoryCapBytes = WidgetBitmapUtils.calculateWidgetMemoryCapBytes(context)
 
         val spec = WidgetBitmapUtils.calculateBarcodeBitmapSpec(
-            moduleCount = modules.size,
+            moduleCount = totalModules,
             targetWidthPx = targetWidthPx,
             targetHeightPx = targetHeightPx,
             maxMemoryCapBytes = memoryCapBytes,
@@ -48,7 +55,7 @@ object BarcodeBitmapRenderer {
             isAntiAlias = false
         }
 
-        val moduleWidth = spec.widthPx.toFloat() / modules.size.toFloat()
+        val moduleWidth = spec.widthPx.toFloat() / totalModules.toFloat()
         val height = spec.heightPx.toFloat()
         var index = 0
         while (index < modules.size) {
@@ -57,8 +64,8 @@ object BarcodeBitmapRenderer {
                 while (index < modules.size && modules[index]) {
                     index++
                 }
-                val left = start * moduleWidth
-                val right = index * moduleWidth
+                val left = (WidgetBitmapUtils.BARCODE_QUIET_ZONE_MODULES + start) * moduleWidth
+                val right = (WidgetBitmapUtils.BARCODE_QUIET_ZONE_MODULES + index) * moduleWidth
                 canvas.drawRect(left, 0f, right, height, paint)
             } else {
                 index++

@@ -81,4 +81,39 @@ class WidgetBitmapUtilsTest {
         assertThat(spec).isNotNull()
         assertThat(spec!!.estimatedBytes).isLessThanOrEqualTo(perImageCap)
     }
+
+    @Test
+    fun `calculateBarcodeRenderWidthDp caps expanded widths and handles invalid inputs`() {
+        assertThat(WidgetBitmapUtils.calculateBarcodeRenderWidthDp(0)).isEqualTo(0)
+        assertThat(WidgetBitmapUtils.calculateBarcodeRenderWidthDp(95, maxWidthDp = 0)).isEqualTo(0)
+
+        // FamilyMart Code 128 (90 modules * 2.4 = 216.00002 -> ceil = 217dp)
+        assertThat(WidgetBitmapUtils.calculateBarcodeRenderWidthDp(90)).isEqualTo(217)
+
+        // Carrier Code 39 (129 modules * 2.4 = 309.6 -> capped at 298dp)
+        assertThat(WidgetBitmapUtils.calculateBarcodeRenderWidthDp(129)).isEqualTo(298)
+
+        // OpenPoint Code 128 (156 modules * 2.4 = 374.4 -> capped at 298dp)
+        assertThat(WidgetBitmapUtils.calculateBarcodeRenderWidthDp(156)).isEqualTo(298)
+        assertThat(WidgetBitmapUtils.calculateBarcodeRenderWidthDp(300)).isEqualTo(298)
+    }
+
+    @Test
+    fun `calculateBarcodeDisplayWidthDp bounds expanded widgets and fits narrow widgets`() {
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(0f, 129)).isEqualTo(0f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(-10f, 129)).isEqualTo(0f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(442f, 0)).isEqualTo(298f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(134f, 0)).isEqualTo(134f)
+
+        // Carrier Code 39 (129 modules) across compact, standard, and expanded widths
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(134f, 129)).isEqualTo(134f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(204f, 129)).isEqualTo(204f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(314f, 129)).isEqualTo(298f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(442f, 129)).isEqualTo(298f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(594f, 129)).isEqualTo(298f)
+
+        // FamilyMart Code 128 (90 modules) & OpenPoint Code 128 (156 modules)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(442f, 90)).isEqualTo(90 * 2.4f)
+        assertThat(WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(442f, 156)).isEqualTo(298f)
+    }
 }

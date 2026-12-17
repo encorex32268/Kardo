@@ -11,7 +11,40 @@ import kotlin.math.max
  */
 object WidgetBitmapUtils {
     const val BYTES_PER_PIXEL_RGB_565 = 2L
+    const val BARCODE_QUIET_ZONE_MODULES = 0
+    const val BARCODE_MAX_MODULE_WIDTH_DP = 2.4f
+    const val BARCODE_MAX_DISPLAY_WIDTH_DP = 298f
     private const val REMOTE_VIEWS_CAP_MULTIPLIER = 6L
+
+    /**
+     * Computes the target bitmap width in dp for rendering a 1D barcode with quiet zones,
+     * capped at [maxWidthDp] so expanded widgets do not over-stretch bar spacing.
+     */
+    fun calculateBarcodeRenderWidthDp(
+        moduleCount: Int,
+        maxWidthDp: Int = BARCODE_MAX_DISPLAY_WIDTH_DP.toInt()
+    ): Int {
+        if (moduleCount <= 0 || maxWidthDp <= 0) return 0
+        val totalModules = moduleCount + BARCODE_QUIET_ZONE_MODULES * 2
+        val idealWidthDp = kotlin.math.ceil(totalModules * BARCODE_MAX_MODULE_WIDTH_DP).toInt()
+        return minOf(maxWidthDp, idealWidthDp).coerceAtLeast(1)
+    }
+
+    /**
+     * Computes the display width in dp for a 1D barcode inside [availableWidthDp],
+     * keeping bar density bounded by [BARCODE_MAX_MODULE_WIDTH_DP] and [maxWidthDp].
+     */
+    fun calculateBarcodeDisplayWidthDp(
+        availableWidthDp: Float,
+        moduleCount: Int,
+        maxWidthDp: Float = BARCODE_MAX_DISPLAY_WIDTH_DP
+    ): Float {
+        if (availableWidthDp <= 0f || maxWidthDp <= 0f) return 0f
+        if (moduleCount <= 0) return minOf(availableWidthDp, maxWidthDp)
+        val totalModules = moduleCount + BARCODE_QUIET_ZONE_MODULES * 2
+        val idealWidthDp = totalModules * BARCODE_MAX_MODULE_WIDTH_DP
+        return minOf(availableWidthDp, idealWidthDp, maxWidthDp)
+    }
 
     /**
      * Pure calculation of the estimated RemoteViews bitmap memory cap (`6 * width * height`).
