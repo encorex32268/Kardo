@@ -31,12 +31,12 @@
 | `KardoListScreen` (`KardoListRoot` / `KardoListRoute`) | 條碼清單管理頁：右上角顯示 `KardoSyncChip`（已選張數），勾選 Checkbox 同步顯示於主畫面與小工具、點擊項目列進入 `CreateEditScreen` 編輯，右下角 FAB `+` 新增 |
 | `BarcodePreviewScreen` (`BarcodePreviewRoot` / `BarcodePreviewRoute`) | 直向高亮掃描預覽頁：透過 `ScreenBrightnessEffect` 於進入／回到前景時自動將螢幕亮度調至最大，暫停或離開時還原；支援找不到條碼時的回退提示；可從 `KardoHomeScreen` 或桌面小工具 Deep Link（`kardo://barcode/{id}?boostBrightness=true`）開啟 |
 | `CreateEditScreen` (`CreateEditRoot` / `CreateEditRoute`) | 新增／編輯條碼頁：頂部右側提供儲存按鈕與（編輯模式）刪除按鈕（附確認對話框）；內容由上而下為：圖示與 10 色選擇（5 個快速圖示 + `+` 開啟 4 欄 `ModalBottomSheet` 挑選全部 24 款圖示）→ 內容輸入與自動偵測徽章 → 即時預覽卡匣 |
-| `KardoWidget` (`feature:widget`) | Jetpack Glance（`SizeMode.Exact`）桌面小工具：上方純白掃描條碼區於底部左側顯示名稱、右側顯示條碼文字與編輯快捷按鈕（`kardo://list`），點擊條碼區透過 Deep Link 開啟 `BarcodePreviewScreen`；下方將第一張發票載具固定於最左側並以垂直分隔線區隔，其餘卡片依小工具寬高響應式計算每頁槽位數，並以循環分頁按鈕（`1/N`）切換 |
+| `KardoWidget` (`feature:widget`) | Jetpack Glance（`SizeMode.Exact`）桌面小工具：上方純白掃描條碼區頂部附黃色 `KARDO` Brand Pill，中央顯示置中限寬 `40dp` 條碼，底部左側顯示名稱、右側顯示條碼文字，點擊條碼區透過 Deep Link 開啟 `BarcodePreviewScreen`；下方將第一張發票載具固定於最左側並以垂直分隔線區隔，其餘卡片依小工具寬高響應式計算每頁槽位數，並以循環分頁按鈕（`1/N`）切換（空狀態時顯示 `+` 槽位以 `kardo://list` 開啟條碼清單） |
 
 ### 不可違反的產品規則
 1. **「上條碼、下選單」版面配置**：`KardoHomeScreen` 與 `KardoWidget` 皆固定採用上方顯示條碼、下方配置圓角正方形 Icon 槽位（`KardoHomeScreen` 為水平 `LazyRow` + `+` 槽位；`KardoWidget` 將第一張載具釘選於左側並搭配分隔線，其餘卡片採用響應式循環分頁）。
 2. **自動判斷條碼類型（無手動分類選擇器）**：不提供「發票載具 / 會員條碼」手動切換器；依條碼內容是否帶有前導斜線 `/` 自動判斷（以 `/` 開頭判定為發票載具 `Code 39`，否則為一般會員條碼 `Code 128`）。
-3. **條碼顯示區不顯示分類 Tag**：上方條碼區不顯示載具或會員分類標籤；於條碼**下方左側顯示名稱、下方右側顯示條碼文字內容**（小工具在高度 `< 140dp` 時自動隱藏文字，並於右下角保留編輯快捷鍵）。
+3. **條碼顯示區不顯示分類 Tag**：上方條碼區不顯示載具或會員分類標籤；於條碼**下方左側顯示名稱、下方右側顯示條碼文字內容**（小工具在高度 `< 140dp` 時自動隱藏 Brand Pill 與底部文字）。
 4. **App 與桌面小工具即時同步與 Deep Link**：在 `KardoHomeScreen`、`KardoListScreen` 或 `CreateEditScreen` 的資料或選取異動，必須同步反映至 `KardoWidget`；小工具支援透過 `kardo://barcode/{id}?boostBrightness=true` 開啟高亮掃描預覽，以及 `kardo://list` 開啟條碼清單。
 
 ---

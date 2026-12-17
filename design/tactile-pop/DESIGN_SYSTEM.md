@@ -203,7 +203,7 @@
 
 ### 5.6 新增實作元件補充（Android Codebase）
 - **`KardoIconButton`**：包覆 Material 3 `FilledTonalIconButton`，將 `48dp` 最小觸控目標與 `40dp` 視覺方框分離，使 `2dp` 硬陰影緊貼視覺外框（支援 `surfaceElevated` 預設底色與糖果色自訂底色，如儲存黃、刪除珊瑚粉）。
-- **`BarcodeDisplayCard`**：掃描優先條碼展示卡匣，上方為固定 `50dp` 高的純白底（`#FFFFFF`）＋深墨線條（`#18181B`）1D 條碼，下方左側顯示卡片名稱、右側顯示 Monospace 條碼字串，絕不顯示分類 Tag。
+- **`BarcodeDisplayCard`**：掃描優先條碼展示卡匣，頂部附黃色 `KARDO` Brand Pill（`#FFD43B` 底色、`1.5dp` `#18181B` 邊框、全圓角），中央為固定 `40dp` 高、最寬 `298dp`（單模組上限 `2.4dp`）置中排列的純白底（`#FFFFFF`）＋深墨線條（`#18181B`）1D 條碼，下方左側顯示卡片名稱、右側顯示 Monospace 條碼字串，絕不顯示分類 Tag（`KardoWidget` 條碼框亦採 `1.5dp` 邊框與一致的 Brand Pill 及限寬置中版面）。
 - **24 款單色圖示系統（`KardoCardIcon`）**：`CreateEditScreen` 頂部顯示 5 個快速圖示槽位（將目前選中圖示排於首位）搭配 `+` 槽位開啟 4 欄 `ModalBottomSheet` 挑選全部 24 款內建單色圖示（4 款在地通路／載具 + 20 款 Lucide 分類圖示）。
 
 ---
