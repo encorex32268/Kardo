@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -51,6 +52,8 @@ import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.core.presentation.UiText
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
+import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxBarcodeCardWidth
+import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -90,7 +93,9 @@ fun CreateEditScreen(
         Dialog(onDismissRequest = { onAction(CreateEditAction.OnDismissDelete) }) {
             KardoCard(
                 variant = KardoCardVariant.WidgetContainer,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .widthIn(max = KardoMaxBarcodeCardWidth)
+                    .fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(spacing.sm),
@@ -224,114 +229,121 @@ fun CreateEditScreen(
                 .consumeWindowInsets(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.xl, vertical = spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.lg)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 1. Icon & 10-Color Selection
-            KardoCard(
-                variant = KardoCardVariant.FormBlock,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .widthIn(max = KardoMaxContentWidth)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.lg)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    Text(
-                        text = stringResource(R.string.section_icon_and_color),
-                        style = typography.sectionTitle,
-                        color = colors.textPrimary
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        orderedIcons.take(QUICK_PICK_ICON_COUNT).forEach { icon ->
-                            val iconLabel = stringResource(icon.labelRes)
-                            KardoKeytagSlot(
-                                icon = icon,
-                                tone = state.selectedTone,
-                                label = iconLabel,
-                                isSelected = icon == state.selectedIcon,
-                                slotSize = KardoSlotSize.Compact,
-                                onClick = { onAction(CreateEditAction.OnIconSelect(icon)) }
-                            )
-                        }
-                        KardoAddSlot(
-                            onClick = { onAction(CreateEditAction.OnOpenIconPicker) },
-                            slotSize = KardoSlotSize.Compact,
-                            contentDescription = stringResource(R.string.cd_more_icons)
-                        )
-                    }
-                    KardoColorPicker(
-                        selectedTone = state.selectedTone,
-                        onToneSelected = { onAction(CreateEditAction.OnToneSelect(it)) }
-                    )
-                }
-            }
-
-            // 2. Content Input & Auto-Detect Badge
-            KardoCard(
-                variant = KardoCardVariant.FormBlock,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                // 1. Icon & 10-Color Selection
+                KardoCard(
+                    variant = KardoCardVariant.FormBlock,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
                         Text(
-                            text = stringResource(R.string.section_content_input),
+                            text = stringResource(R.string.section_icon_and_color),
                             style = typography.sectionTitle,
                             color = colors.textPrimary
                         )
-                        KardoAutoDetectBadge(
-                            label = stringResource(
-                                if (state.isCarrierDetected) {
-                                    R.string.badge_carrier_code39
-                                } else {
-                                    R.string.badge_member_code128
-                                }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            orderedIcons.take(QUICK_PICK_ICON_COUNT).forEach { icon ->
+                                val iconLabel = stringResource(icon.labelRes)
+                                KardoKeytagSlot(
+                                    icon = icon,
+                                    tone = state.selectedTone,
+                                    label = iconLabel,
+                                    isSelected = icon == state.selectedIcon,
+                                    slotSize = KardoSlotSize.Compact,
+                                    onClick = { onAction(CreateEditAction.OnIconSelect(icon)) }
+                                )
+                            }
+                            KardoAddSlot(
+                                onClick = { onAction(CreateEditAction.OnOpenIconPicker) },
+                                slotSize = KardoSlotSize.Compact,
+                                contentDescription = stringResource(R.string.cd_more_icons)
                             )
+                        }
+                        KardoColorPicker(
+                            selectedTone = state.selectedTone,
+                            onToneSelected = { onAction(CreateEditAction.OnToneSelect(it)) }
                         )
                     }
-
-                    KardoTextField(
-                        value = state.title,
-                        onValueChange = { onAction(CreateEditAction.OnTitleChange(it)) },
-                        placeholder = stringResource(R.string.label_title_placeholder),
-                        isError = state.titleError != null,
-                        errorMessage = state.titleError?.asString()
-                    )
-
-                    KardoTextField(
-                        value = state.code,
-                        onValueChange = { onAction(CreateEditAction.OnCodeChange(it)) },
-                        placeholder = stringResource(R.string.label_code_placeholder),
-                        isMono = true,
-                        isError = state.codeError != null,
-                        errorMessage = state.codeError?.asString()
-                    )
                 }
-            }
 
-            // 3. Live Barcode Preview
-            KardoCard(
-                variant = KardoCardVariant.PreviewCard,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.mdPlus)) {
-                    Text(
-                        text = stringResource(R.string.section_live_preview),
-                        style = typography.sectionTitle,
-                        color = colors.textOnCandy
-                    )
-                    BarcodeDisplayCard(
-                        title = state.title.trim().ifEmpty {
-                            stringResource(R.string.preview_default_title)
-                        },
-                        code = state.code.trim().ifEmpty {
-                            stringResource(R.string.preview_default_code)
-                        },
-                        modules = state.previewModules
-                    )
+                // 2. Content Input & Auto-Detect Badge
+                KardoCard(
+                    variant = KardoCardVariant.FormBlock,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.lg)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.section_content_input),
+                                style = typography.sectionTitle,
+                                color = colors.textPrimary
+                            )
+                            KardoAutoDetectBadge(
+                                label = stringResource(
+                                    if (state.isCarrierDetected) {
+                                        R.string.badge_carrier_code39
+                                    } else {
+                                        R.string.badge_member_code128
+                                    }
+                                )
+                            )
+                        }
+
+                        KardoTextField(
+                            value = state.title,
+                            onValueChange = { onAction(CreateEditAction.OnTitleChange(it)) },
+                            placeholder = stringResource(R.string.label_title_placeholder),
+                            isError = state.titleError != null,
+                            errorMessage = state.titleError?.asString()
+                        )
+
+                        KardoTextField(
+                            value = state.code,
+                            onValueChange = { onAction(CreateEditAction.OnCodeChange(it)) },
+                            placeholder = stringResource(R.string.label_code_placeholder),
+                            isMono = true,
+                            isError = state.codeError != null,
+                            errorMessage = state.codeError?.asString()
+                        )
+                    }
+                }
+
+                // 3. Live Barcode Preview
+                KardoCard(
+                    variant = KardoCardVariant.PreviewCard,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.mdPlus)) {
+                        Text(
+                            text = stringResource(R.string.section_live_preview),
+                            style = typography.sectionTitle,
+                            color = colors.textOnCandy
+                        )
+                        BarcodeDisplayCard(
+                            title = state.title.trim().ifEmpty {
+                                stringResource(R.string.preview_default_title)
+                            },
+                            code = state.code.trim().ifEmpty {
+                                stringResource(R.string.preview_default_code)
+                            },
+                            modules = state.previewModules
+                        )
+                    }
                 }
             }
         }
@@ -386,6 +398,19 @@ private fun CreateEditErrorLightPreview() {
                 isCarrierDetected = true,
                 titleError = UiText.DynamicString("請輸入條碼名稱"),
                 codeError = UiText.DynamicString("載具僅支援英數與 - . $ / + % 符號"),
+                previewModules = SamplePreviewModules
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Create Landscape Light", widthDp = 840, heightDp = 600, showBackground = true)
+@Composable
+private fun CreateEditLandscapeLightPreview() {
+    KardoTheme(darkTheme = false) {
+        CreateEditScreen(
+            state = CreateEditState(
                 previewModules = SamplePreviewModules
             ),
             onAction = {}

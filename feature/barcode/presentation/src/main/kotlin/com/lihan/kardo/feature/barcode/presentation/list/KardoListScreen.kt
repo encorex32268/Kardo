@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -42,6 +45,7 @@ import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.feature.barcode.presentation.R
+import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -104,12 +108,16 @@ fun KardoListScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(horizontal = spacing.xxxl),
+                    .consumeWindowInsets(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.xxxl, vertical = spacing.lg),
                 contentAlignment = Alignment.Center
             ) {
                 KardoCard(
                     variant = KardoCardVariant.FormBlock,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .widthIn(max = KardoMaxContentWidth)
+                        .fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -137,6 +145,7 @@ fun KardoListScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .consumeWindowInsets(innerPadding),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 contentPadding = PaddingValues(
                     start = spacing.xl + innerPadding.calculateStartPadding(layoutDirection),
                     end = spacing.xl + innerPadding.calculateEndPadding(layoutDirection),
@@ -154,7 +163,8 @@ fun KardoListScreen(
                         onToggle = { isSelected ->
                             onAction(KardoListAction.OnToggleSelected(item.id, isSelected))
                         },
-                        onClick = { onAction(KardoListAction.OnItemClick(item.id)) }
+                        onClick = { onAction(KardoListAction.OnItemClick(item.id)) },
+                        modifier = Modifier.widthIn(max = KardoMaxContentWidth)
                     )
                 }
             }
@@ -296,6 +306,17 @@ private fun KardoListPopulatedLightPreview() {
 @Composable
 private fun KardoListPopulatedDarkPreview() {
     KardoTheme(darkTheme = true) {
+        KardoListScreen(
+            state = KardoListState(items = SampleListItems, isLoading = false),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Tablet Light", widthDp = 840, heightDp = 600, showBackground = true)
+@Composable
+private fun KardoListTabletLightPreview() {
+    KardoTheme(darkTheme = false) {
         KardoListScreen(
             state = KardoListState(items = SampleListItems, isLoading = false),
             onAction = {}

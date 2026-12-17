@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +31,7 @@ import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
+import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxBarcodeCardWidth
 import com.lihan.kardo.feature.barcode.presentation.component.ScreenBrightnessEffect
 import org.koin.androidx.compose.koinViewModel
 
@@ -77,6 +81,7 @@ fun BarcodePreviewScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.xl, vertical = spacing.lg),
             contentAlignment = Alignment.Center
         ) {
@@ -85,7 +90,9 @@ fun BarcodePreviewScreen(
                 state.isNotFound -> {
                     KardoCard(
                         variant = KardoCardVariant.FormBlock,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .widthIn(max = KardoMaxBarcodeCardWidth)
+                            .fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -120,7 +127,9 @@ fun BarcodePreviewScreen(
                 else -> {
                     KardoCard(
                         variant = KardoCardVariant.WidgetContainer,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .widthIn(max = KardoMaxBarcodeCardWidth)
+                            .fillMaxWidth()
                     ) {
                         BarcodeDisplayCard(
                             title = state.title,
@@ -197,6 +206,23 @@ private fun BarcodePreviewNotFoundDarkPreview() {
             state = BarcodePreviewState(
                 isLoading = false,
                 isNotFound = true
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Preview Landscape Light", widthDp = 800, heightDp = 360, showBackground = true)
+@Composable
+private fun BarcodePreviewLandscapeLightPreview() {
+    KardoTheme(darkTheme = false) {
+        BarcodePreviewScreen(
+            state = BarcodePreviewState(
+                title = "手機條碼",
+                code = "/7K9P2M8",
+                barcodeModules = SamplePreviewModules,
+                isLoading = false,
+                isNotFound = false
             ),
             onAction = {}
         )

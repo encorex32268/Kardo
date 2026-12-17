@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -41,6 +44,7 @@ import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
+import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxBarcodeCardWidth
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -110,100 +114,108 @@ fun KardoHomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.xl, vertical = spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(spacing.xl)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            KardoCard(
-                variant = KardoCardVariant.WidgetContainer,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .widthIn(max = KardoMaxBarcodeCardWidth)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.xl)
             ) {
-                val activeSlot = state.activeSlot
-                if (activeSlot != null) {
-                    BarcodeDisplayCard(
-                        title = activeSlot.title,
-                        code = activeSlot.code,
-                        modules = state.activeBarcodeModules,
-                        onClick = { onAction(KardoHomeAction.OnBarcodeClick) }
-                    )
-                } else {
-                    KardoCard(
-                        variant = KardoCardVariant.BarcodeBox,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 84.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.kardo_home_empty_hint),
-                                style = typography.cardLabel,
-                                color = colors.textBarcode,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = spacing.xl),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.md)
-                ) {
-                    LazyRow(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                        contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        items(
-                            items = state.slots,
-                            key = { it.id }
-                        ) { slot ->
-                            KardoKeytagSlot(
-                                icon = slot.icon,
-                                tone = slot.tone,
-                                label = slot.title,
-                                isSelected = slot.id == state.activeSlot?.id,
-                                onClick = { onAction(KardoHomeAction.OnSelectSlot(slot.id)) }
-                            )
-                        }
-                    }
-
-                    KardoAddSlot(
-                        onClick = { onAction(KardoHomeAction.OnAddSlotClick) },
-                        modifier = Modifier.padding(vertical = spacing.xs)
-                    )
-                }
-            }
-
-            if (!state.isLoading && !state.isPreviewNoteDismissed) {
                 KardoCard(
-                    variant = KardoCardVariant.DeckNote,
+                    variant = KardoCardVariant.WidgetContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.kardo_home_preview_note),
-                            style = typography.bodyLead,
-                            color = colors.textOnCandy,
-                            modifier = Modifier.weight(1f)
+                    val activeSlot = state.activeSlot
+                    if (activeSlot != null) {
+                        BarcodeDisplayCard(
+                            title = activeSlot.title,
+                            code = activeSlot.code,
+                            modules = state.activeBarcodeModules,
+                            onClick = { onAction(KardoHomeAction.OnBarcodeClick) }
                         )
-                        IconButton(
-                            onClick = { onAction(KardoHomeAction.OnDismissPreviewNote) }
+                    } else {
+                        KardoCard(
+                            variant = KardoCardVariant.BarcodeBox,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(
-                                painter = KardoIcons.Close,
-                                contentDescription = stringResource(R.string.cd_dismiss_preview_note),
-                                tint = colors.textOnCandy
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 84.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.kardo_home_empty_hint),
+                                    style = typography.cardLabel,
+                                    color = colors.textBarcode,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.xl),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md)
+                    ) {
+                        LazyRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                            contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            items(
+                                items = state.slots,
+                                key = { it.id }
+                            ) { slot ->
+                                KardoKeytagSlot(
+                                    icon = slot.icon,
+                                    tone = slot.tone,
+                                    label = slot.title,
+                                    isSelected = slot.id == state.activeSlot?.id,
+                                    onClick = { onAction(KardoHomeAction.OnSelectSlot(slot.id)) }
+                                )
+                            }
+                        }
+
+                        KardoAddSlot(
+                            onClick = { onAction(KardoHomeAction.OnAddSlotClick) },
+                            modifier = Modifier.padding(vertical = spacing.xs)
+                        )
+                    }
+                }
+
+                if (!state.isLoading && !state.isPreviewNoteDismissed) {
+                    KardoCard(
+                        variant = KardoCardVariant.DeckNote,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.kardo_home_preview_note),
+                                style = typography.bodyLead,
+                                color = colors.textOnCandy,
+                                modifier = Modifier.weight(1f)
                             )
+                            IconButton(
+                                onClick = { onAction(KardoHomeAction.OnDismissPreviewNote) }
+                            ) {
+                                Icon(
+                                    painter = KardoIcons.Close,
+                                    contentDescription = stringResource(R.string.cd_dismiss_preview_note),
+                                    tint = colors.textOnCandy
+                                )
+                            }
                         }
                     }
                 }
@@ -287,6 +299,22 @@ private fun KardoHomePopulatedDarkPreview() {
             state = KardoHomeState(
                 slots = SampleHomeSlots,
                 activeSlotId = "2",
+                activeBarcodeModules = SampleHomeModules,
+                isLoading = false
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Landscape Light", widthDp = 800, heightDp = 360, showBackground = true)
+@Composable
+private fun KardoHomeLandscapeLightPreview() {
+    KardoTheme(darkTheme = false) {
+        KardoHomeScreen(
+            state = KardoHomeState(
+                slots = SampleHomeSlots,
+                activeSlotId = "1",
                 activeBarcodeModules = SampleHomeModules,
                 isLoading = false
             ),
