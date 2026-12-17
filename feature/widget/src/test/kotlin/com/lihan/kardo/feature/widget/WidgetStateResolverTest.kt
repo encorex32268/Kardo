@@ -239,12 +239,20 @@ class WidgetStateResolverTest {
         assertThat(compact.isCompactSlot).isTrue()
         assertThat(compact.slotSizeDp).isEqualTo(WidgetLayoutConfig.COMPACT_SLOT_SIZE_DP)
         assertThat(compact.maxVisibleSlots).isEqualTo(4)
+        assertThat(compact.barcodeAvailableWidthDp).isEqualTo(196f)
+        assertThat(compact.barcodeHeightDp).isEqualTo(WidgetLayoutConfig.STANDARD_BARCODE_HEIGHT_DP)
 
         val standard = WidgetLayoutConfig.fromSize(widthDp = 360f, heightDp = 140f)
         assertThat(standard.showBarcodeText).isTrue()
         assertThat(standard.isCompactSlot).isFalse()
         assertThat(standard.slotSizeDp).isEqualTo(WidgetLayoutConfig.STANDARD_SLOT_SIZE_DP)
         assertThat(standard.maxVisibleSlots).isEqualTo(5)
+        assertThat(standard.barcodeAvailableWidthDp).isEqualTo(306f)
+        assertThat(standard.barcodeHeightDp).isEqualTo(WidgetLayoutConfig.STANDARD_BARCODE_HEIGHT_DP)
+
+        val tall = WidgetLayoutConfig.fromSize(widthDp = 488f, heightDp = 200f)
+        assertThat(tall.barcodeAvailableWidthDp).isEqualTo(434f)
+        assertThat(tall.barcodeHeightDp).isEqualTo(WidgetLayoutConfig.TALL_BARCODE_HEIGHT_DP)
 
         val standardWithCarrier = WidgetLayoutConfig.fromSize(
             widthDp = 360f,

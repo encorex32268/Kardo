@@ -8,4 +8,5 @@
     <string name="kardo_widget_prev_page_content_description">上一頁條碼</string>
     <string name="kardo_widget_next_page_content_description">下一頁條碼</string>
     <string name="kardo_widget_barcode_content_description">%1$s 條碼</string>
+    <string name="kardo_widget_brand_name" translatable="false">KARDO</string>
 </resources>

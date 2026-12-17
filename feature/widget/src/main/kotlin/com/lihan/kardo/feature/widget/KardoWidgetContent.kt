@@ -29,12 +29,14 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.layout.wrapContentHeight
 import androidx.glance.preview.ExperimentalGlancePreviewApi
 import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
@@ -55,41 +57,82 @@ internal fun KardoWidgetContent(
     context: Context,
     resolved: WidgetResolvedState,
     layoutConfig: WidgetLayoutConfig,
-    barcodeBitmap: Bitmap?
+    barcodeBitmap: Bitmap?,
+    barcodeModuleCount: Int = 0
 ) {
     val listDeepLinkAction = createListDeepLinkAction(context)
     val barcodeDeepLinkAction = resolved.activeItem?.let { item ->
         createBarcodeDeepLinkAction(context, item.id)
     }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(ImageProvider(R.drawable.bg_kardo_widget_container))
-            .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 12.dp)
-    ) {
-        BarcodeSection(
-            context = context,
-            activeItem = resolved.activeItem,
-            barcodeBitmap = barcodeBitmap,
-            showBarcodeText = layoutConfig.showBarcodeText,
-            isCompactSlot = layoutConfig.isCompactSlot,
-            onBarcodeClick = barcodeDeepLinkAction,
-            onEmptyClick = listDeepLinkAction,
-            onEditListClick = listDeepLinkAction,
+    if (layoutConfig.showBarcodeText) {
+        Box(
+            modifier = GlanceModifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .background(ImageProvider(R.drawable.bg_kardo_widget_container))
+                    .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 11.dp)
+            ) {
+                BarcodeSection(
+                    context = context,
+                    activeItem = resolved.activeItem,
+                    barcodeBitmap = barcodeBitmap,
+                    barcodeModuleCount = barcodeModuleCount,
+                    barcodeAvailableWidthDp = layoutConfig.barcodeAvailableWidthDp,
+                    barcodeHeightDp = layoutConfig.barcodeHeightDp,
+                    showBarcodeText = true,
+                    onBarcodeClick = barcodeDeepLinkAction,
+                    onEmptyClick = listDeepLinkAction,
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                )
+
+                Spacer(modifier = GlanceModifier.height(8.dp))
+
+                BottomSlotStrip(
+                    context = context,
+                    resolved = resolved,
+                    layoutConfig = layoutConfig,
+                    onEditListClick = listDeepLinkAction
+                )
+            }
+        }
+    } else {
+        Column(
             modifier = GlanceModifier
-                .fillMaxWidth()
-                .defaultWeight()
-        )
+                .fillMaxSize()
+                .background(ImageProvider(R.drawable.bg_kardo_widget_container))
+                .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 8.dp)
+        ) {
+            BarcodeSection(
+                context = context,
+                activeItem = resolved.activeItem,
+                barcodeBitmap = barcodeBitmap,
+                barcodeModuleCount = barcodeModuleCount,
+                barcodeAvailableWidthDp = layoutConfig.barcodeAvailableWidthDp,
+                barcodeHeightDp = layoutConfig.barcodeHeightDp,
+                showBarcodeText = false,
+                onBarcodeClick = barcodeDeepLinkAction,
+                onEmptyClick = listDeepLinkAction,
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .defaultWeight()
+            )
 
-        Spacer(modifier = GlanceModifier.height(8.dp))
+            Spacer(modifier = GlanceModifier.height(6.dp))
 
-        BottomSlotStrip(
-            context = context,
-            resolved = resolved,
-            layoutConfig = layoutConfig,
-            onEditListClick = listDeepLinkAction
-        )
+            BottomSlotStrip(
+                context = context,
+                resolved = resolved,
+                layoutConfig = layoutConfig,
+                onEditListClick = listDeepLinkAction
+            )
+        }
     }
 }
 
@@ -98,44 +141,44 @@ private fun BarcodeSection(
     context: Context,
     activeItem: BarcodeItem?,
     barcodeBitmap: Bitmap?,
+    barcodeModuleCount: Int,
+    barcodeAvailableWidthDp: Float,
+    barcodeHeightDp: Int,
     showBarcodeText: Boolean,
-    isCompactSlot: Boolean,
     onBarcodeClick: Action?,
     onEmptyClick: Action?,
-    onEditListClick: Action,
     modifier: GlanceModifier = GlanceModifier
 ) {
     val clickAction = if (activeItem != null) onBarcodeClick else onEmptyClick
     val boxModifier = modifier
         .background(ImageProvider(R.drawable.bg_kardo_widget_barcode_box))
-        .padding(horizontal = 12.dp, vertical = 10.dp)
+        .let { base ->
+            if (showBarcodeText) {
+                base.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp)
+            } else {
+                base.padding(horizontal = 16.dp, vertical = 6.dp)
+            }
+        }
         .let { base ->
             if (clickAction != null) base.clickable(clickAction) else base
         }
+    val barcodeDisplayWidthDp = WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(
+        availableWidthDp = barcodeAvailableWidthDp,
+        moduleCount = barcodeModuleCount
+    )
 
-    Column(modifier = boxModifier) {
-        if (activeItem != null) {
-            if (barcodeBitmap != null) {
-                if (showBarcodeText) {
-                    Box(
-                        modifier = GlanceModifier
-                            .fillMaxWidth()
-                            .defaultWeight(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            provider = ImageProvider(barcodeBitmap),
-                            contentDescription = context.getString(
-                                R.string.kardo_widget_barcode_content_description,
-                                activeItem.title
-                            ),
-                            contentScale = ContentScale.FillBounds,
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                        )
-                    }
-                } else {
+    if (activeItem != null) {
+        if (showBarcodeText) {
+            Column(
+                modifier = boxModifier,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                KardoBrandPill(
+                    brandName = context.getString(R.string.kardo_widget_brand_name)
+                )
+                Spacer(modifier = GlanceModifier.height(8.dp))
+                if (barcodeBitmap != null) {
                     Image(
                         provider = ImageProvider(barcodeBitmap),
                         contentDescription = context.getString(
@@ -144,26 +187,25 @@ private fun BarcodeSection(
                         ),
                         contentScale = ContentScale.FillBounds,
                         modifier = GlanceModifier
-                            .fillMaxWidth()
-                            .defaultWeight()
+                            .width(barcodeDisplayWidthDp.dp)
+                            .height(barcodeHeightDp.dp)
                     )
+                } else {
+                    Spacer(modifier = GlanceModifier.height(barcodeHeightDp.dp))
                 }
-            } else {
-                Spacer(modifier = GlanceModifier.defaultWeight())
-            }
 
-            Spacer(modifier = GlanceModifier.height(6.dp))
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (showBarcodeText) {
+                Spacer(modifier = GlanceModifier.height(4.dp))
+
+                Row(
+                    modifier = GlanceModifier.width(barcodeDisplayWidthDp.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = activeItem.title,
                         maxLines = 1,
                         style = TextStyle(
                             color = SingleColorProvider(KardoPalette.Zinc900),
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         ),
                         modifier = GlanceModifier.defaultWeight()
@@ -174,60 +216,69 @@ private fun BarcodeSection(
                         maxLines = 1,
                         style = TextStyle(
                             color = SingleColorProvider(KardoPalette.Zinc900),
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace
                         )
                     )
-                    Spacer(modifier = GlanceModifier.width(8.dp))
-                } else {
-                    Spacer(modifier = GlanceModifier.defaultWeight())
                 }
-                CompactEditButton(
-                    contentDescription = context.getString(R.string.kardo_widget_edit_content_description),
-                    isCompact = !showBarcodeText || isCompactSlot,
-                    onClick = onEditListClick
-                )
             }
         } else {
             Box(
-                modifier = GlanceModifier.fillMaxSize(),
+                modifier = boxModifier,
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = context.getString(R.string.kardo_widget_empty_hint),
-                    style = TextStyle(
-                        color = SingleColorProvider(KardoPalette.Zinc900),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                if (barcodeBitmap != null) {
+                    Image(
+                        provider = ImageProvider(barcodeBitmap),
+                        contentDescription = context.getString(
+                            R.string.kardo_widget_barcode_content_description,
+                            activeItem.title
+                        ),
+                        contentScale = ContentScale.FillBounds,
+                        modifier = GlanceModifier
+                            .width(barcodeDisplayWidthDp.dp)
+                            .fillMaxHeight()
                     )
-                )
+                }
             }
+        }
+    } else {
+        Box(
+            modifier = if (showBarcodeText) boxModifier.height(84.dp) else boxModifier,
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = context.getString(R.string.kardo_widget_empty_hint),
+                style = TextStyle(
+                    color = SingleColorProvider(KardoPalette.Zinc900),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            )
         }
     }
 }
 
 @Composable
-private fun CompactEditButton(
-    contentDescription: String,
-    isCompact: Boolean,
-    onClick: Action
+private fun KardoBrandPill(
+    brandName: String
 ) {
-    val buttonSize = if (isCompact) 24.dp else 28.dp
     Box(
         modifier = GlanceModifier
-            .size(buttonSize)
-            .background(SingleColorProvider(KardoPalette.Zinc100))
-            .cornerRadius(8.dp)
-            .clickable(onClick),
+            .background(ImageProvider(R.drawable.bg_kardo_widget_brand_pill))
+            .padding(horizontal = 10.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            provider = ImageProvider(DesignSystemR.drawable.ic_edit),
-            contentDescription = contentDescription,
-            colorFilter = ColorFilter.tint(SingleColorProvider(KardoPalette.Zinc900)),
-            modifier = GlanceModifier.size(14.dp)
+        Text(
+            text = brandName,
+            maxLines = 1,
+            style = TextStyle(
+                color = SingleColorProvider(KardoPalette.Zinc900),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
         )
     }
 }
@@ -636,6 +687,7 @@ private fun KardoWidgetPopulatedPreview() {
             heightDp = 224f,
             hasPinnedCarrier = true
         ),
-        barcodeBitmap = previewBitmap
+        barcodeBitmap = previewBitmap,
+        barcodeModuleCount = 129
     )
 }

@@ -14,10 +14,15 @@ data class WidgetLayoutConfig(
     val slotGapDp: Int,
     val paginationGapDp: Int,
     val dividerGapDp: Int,
-    val maxVisibleSlots: Int
+    val maxVisibleSlots: Int,
+    val barcodeAvailableWidthDp: Float,
+    val barcodeHeightDp: Int
 ) {
     companion object {
         const val TEXT_VISIBILITY_HEIGHT_THRESHOLD_DP = 140f
+        const val TALL_BARCODE_HEIGHT_THRESHOLD_DP = 200f
+        const val STANDARD_BARCODE_HEIGHT_DP = 40
+        const val TALL_BARCODE_HEIGHT_DP = 40
         const val COMPACT_WIDTH_THRESHOLD_DP = 240f
         const val COMPACT_SLOT_SIZE_DP = 36
         const val STANDARD_SLOT_SIZE_DP = 48
@@ -31,6 +36,7 @@ data class WidgetLayoutConfig(
         const val STANDARD_DIVIDER_GAP_DP = 6
         const val DIVIDER_WIDTH_DP = 1
         private const val HORIZONTAL_PADDING_RESERVE_DP = 24f
+        private const val BARCODE_HORIZONTAL_INSET_DP = 54f
         private const val MIN_VISIBLE_SLOTS = 1
         private const val MAX_VISIBLE_SLOTS = 6
 
@@ -59,6 +65,12 @@ data class WidgetLayoutConfig(
                     .coerceAtLeast(0f)
             val slotWithGap = slotSizeDp + slotGapDp
             val computedSlots = ((availableWidth + slotGapDp) / slotWithGap).toInt()
+            val barcodeAvailableWidthDp = (widthDp - BARCODE_HORIZONTAL_INSET_DP).coerceAtLeast(1f)
+            val barcodeHeightDp = if (heightDp >= TALL_BARCODE_HEIGHT_THRESHOLD_DP) {
+                TALL_BARCODE_HEIGHT_DP
+            } else {
+                STANDARD_BARCODE_HEIGHT_DP
+            }
             return WidgetLayoutConfig(
                 showBarcodeText = showBarcodeText,
                 isCompactSlot = isCompactSlot,
@@ -67,7 +79,9 @@ data class WidgetLayoutConfig(
                 slotGapDp = slotGapDp,
                 paginationGapDp = paginationGapDp,
                 dividerGapDp = dividerGapDp,
-                maxVisibleSlots = computedSlots.coerceIn(MIN_VISIBLE_SLOTS, MAX_VISIBLE_SLOTS)
+                maxVisibleSlots = computedSlots.coerceIn(MIN_VISIBLE_SLOTS, MAX_VISIBLE_SLOTS),
+                barcodeAvailableWidthDp = barcodeAvailableWidthDp,
+                barcodeHeightDp = barcodeHeightDp
             )
         }
     }

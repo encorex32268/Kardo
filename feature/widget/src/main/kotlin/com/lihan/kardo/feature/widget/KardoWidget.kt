@@ -47,7 +47,7 @@ class KardoWidget : GlanceAppWidget() {
         // Session-level cache hoisted outside provideContent so SizeMode.Exact
         // orientation passes share a single RGB_565 barcode Bitmap without re-encoding.
         var cachedBitmapKey: Triple<Int, String, String>? = null
-        var cachedBitmap: Bitmap? = null
+        var cachedBarcode: RenderedBarcode? = null
 
         provideContent {
             val prefs = currentState<Preferences>()
@@ -70,16 +70,16 @@ class KardoWidget : GlanceAppWidget() {
             )
 
             val activeItem = resolved.activeItem
-            val barcodeBitmap = if (activeItem != null && encoder != null) {
+            val renderedBarcode = if (activeItem != null && encoder != null) {
                 val cacheKey = Triple(revision, activeItem.id, activeItem.code)
                 if (cacheKey != cachedBitmapKey) {
                     cachedBitmapKey = cacheKey
-                    cachedBitmap = encodeBarcodeBitmap(context, encoder, activeItem)
+                    cachedBarcode = encodeBarcodeBitmap(context, encoder, activeItem)
                 }
-                cachedBitmap
+                cachedBarcode
             } else {
                 cachedBitmapKey = null
-                cachedBitmap = null
+                cachedBarcode = null
                 null
             }
 
@@ -87,7 +87,8 @@ class KardoWidget : GlanceAppWidget() {
                 context = context,
                 resolved = resolved,
                 layoutConfig = layoutConfig,
-                barcodeBitmap = barcodeBitmap
+                barcodeBitmap = renderedBarcode?.bitmap,
+                barcodeModuleCount = renderedBarcode?.moduleCount ?: 0
             )
         }
     }
@@ -108,17 +109,28 @@ class KardoWidget : GlanceAppWidget() {
         context: Context,
         encoder: BarcodeMatrixEncoder,
         item: BarcodeItem
-    ): Bitmap? {
+    ): RenderedBarcode? {
         return when (val encoded = encoder.encode(item.code, item.format)) {
-            is Result.Success -> BarcodeBitmapRenderer.render(
-                context = context,
-                modules = encoded.data,
-                distinctImageCount = 1
-            )
+            is Result.Success -> {
+                val bitmap = BarcodeBitmapRenderer.render(
+                    context = context,
+                    modules = encoded.data,
+                    distinctImageCount = 1
+                ) ?: return null
+                RenderedBarcode(
+                    bitmap = bitmap,
+                    moduleCount = encoded.data.size
+                )
+            }
 
             is Result.Error -> null
         }
     }
+
+    private data class RenderedBarcode(
+        val bitmap: Bitmap,
+        val moduleCount: Int
+    )
 
     companion object {
         val KEY_SELECTED_BARCODE_ID = stringPreferencesKey("selected_barcode_id")
