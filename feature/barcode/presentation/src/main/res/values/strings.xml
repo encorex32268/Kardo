@@ -1,6 +1,7 @@
 <resources>
     <!-- App / Home -->
     <string name="kardo_home_title">Kardo</string>
+    <string name="barcode_card_brand_name" translatable="false">KARDO</string>
     <string name="kardo_home_empty_hint">卡匣目前是空的！\n點一下下方「+」把常用條碼加進來</string>
     <string name="kardo_home_preview_note">此處為桌面小工具即時預覽，點擊下方槽位即可切換條碼。</string>
     <string name="cd_dismiss_preview_note">關閉預覽提示</string>
