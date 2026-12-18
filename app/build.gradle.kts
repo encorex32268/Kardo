@@ -13,6 +13,10 @@ val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
 android {
+    buildFeatures {
+        buildConfig = true
+    }
+
     if (hasReleaseSigning) {
         signingConfigs {
             create("release") {

@@ -1,7 +1,7 @@
 package com.lihan.kardo.core.domain
 
 enum class SubscriptionPlan(val maxSelectedBarcodes: Int?) {
-    FREE(maxSelectedBarcodes = 5),
+    FREE(maxSelectedBarcodes = null),
     PRO(maxSelectedBarcodes = null);
 
     fun canSelectMore(currentSelectedCount: Int): Boolean {

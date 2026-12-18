@@ -1,7 +1,6 @@
 package com.lihan.kardo.feature.barcode.presentation.home
 
 import android.content.res.Configuration
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +39,7 @@ import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.icon.KardoIcons
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
-import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
@@ -51,6 +50,7 @@ import org.koin.androidx.compose.koinViewModel
 fun KardoHomeRoot(
     onNavigateToList: () -> Unit,
     onNavigateToPreview: (String) -> Unit,
+    onNavigateToSettings: () -> Unit,
     viewModel: KardoHomeViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -59,6 +59,7 @@ fun KardoHomeRoot(
         when (event) {
             KardoHomeEvent.NavigateToList -> onNavigateToList()
             is KardoHomeEvent.NavigateToPreview -> onNavigateToPreview(event.barcodeId)
+            KardoHomeEvent.NavigateToSettings -> onNavigateToSettings()
         }
     }
 
@@ -77,12 +78,6 @@ fun KardoHomeScreen(
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
     val typography = KardoTheme.typography
-    val systemDark = isSystemInDarkTheme()
-    val isDarkTheme = when (state.themeMode) {
-        ThemeMode.SYSTEM -> systemDark
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -92,17 +87,9 @@ fun KardoHomeScreen(
                 title = stringResource(R.string.kardo_home_title),
                 actions = {
                     KardoIconButton(
-                        onClick = {
-                            onAction(KardoHomeAction.OnToggleTheme(currentlyDark = isDarkTheme))
-                        },
-                        icon = if (isDarkTheme) KardoIcons.Sun else KardoIcons.Moon,
-                        contentDescription = stringResource(
-                            if (isDarkTheme) {
-                                R.string.cd_switch_to_light_theme
-                            } else {
-                                R.string.cd_switch_to_dark_theme
-                            }
-                        ),
+                        onClick = { onAction(KardoHomeAction.OnSettingsClick) },
+                        icon = KardoIcons.Settings,
+                        contentDescription = stringResource(R.string.cd_open_settings),
                         modifier = Modifier.padding(end = spacing.xs)
                     )
                 }
@@ -134,6 +121,8 @@ fun KardoHomeScreen(
                             title = activeSlot.title,
                             code = activeSlot.code,
                             modules = state.activeBarcodeModules,
+                            showBrandPill = state.showBrandPill,
+                            brandPillText = state.brandPillText,
                             onClick = { onAction(KardoHomeAction.OnBarcodeClick) }
                         )
                     } else {
@@ -219,6 +208,7 @@ fun KardoHomeScreen(
                         }
                     }
                 }
+
             }
         }
     }
@@ -315,6 +305,38 @@ private fun KardoHomeLandscapeLightPreview() {
             state = KardoHomeState(
                 slots = SampleHomeSlots,
                 activeSlotId = "1",
+                activeBarcodeModules = SampleHomeModules,
+                isLoading = false
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Retro Receipt Light", showBackground = true)
+@Composable
+private fun KardoHomeRetroReceiptLightPreview() {
+    KardoTheme(darkTheme = false, style = KardoThemeStyle.RetroReceipt) {
+        KardoHomeScreen(
+            state = KardoHomeState(
+                slots = SampleHomeSlots,
+                activeSlotId = "1",
+                activeBarcodeModules = SampleHomeModules,
+                isLoading = false
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Cyber Pop Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun KardoHomeCyberPopDarkPreview() {
+    KardoTheme(darkTheme = true, style = KardoThemeStyle.CyberPop) {
+        KardoHomeScreen(
+            state = KardoHomeState(
+                slots = SampleHomeSlots,
+                activeSlotId = "2",
                 activeBarcodeModules = SampleHomeModules,
                 isLoading = false
             ),

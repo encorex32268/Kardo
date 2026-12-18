@@ -1,0 +1,968 @@
+package com.lihan.kardo.feature.barcode.presentation.settings
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lihan.kardo.core.designsystem.component.KardoButton
+import com.lihan.kardo.core.designsystem.component.KardoButtonVariant
+import com.lihan.kardo.core.designsystem.component.KardoCard
+import com.lihan.kardo.core.designsystem.component.KardoCardVariant
+import com.lihan.kardo.core.designsystem.component.KardoIconButton
+import com.lihan.kardo.core.designsystem.component.KardoTextField
+import com.lihan.kardo.core.designsystem.component.KardoTopAppBar
+import com.lihan.kardo.core.designsystem.icon.KardoIcons
+import com.lihan.kardo.core.designsystem.modifier.tactileBorderedSurface
+import com.lihan.kardo.core.designsystem.modifier.tactileShadow
+import com.lihan.kardo.core.designsystem.theme.KardoPalette
+import com.lihan.kardo.core.designsystem.theme.KardoTheme
+import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
+import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.SupporterPurchaseState
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.domain.WidgetBrandPillConfig
+import com.lihan.kardo.core.presentation.ObserveAsEvents
+import com.lihan.kardo.core.presentation.SupporterPurchaseLauncher
+import com.lihan.kardo.feature.barcode.presentation.R
+import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
+
+@Composable
+fun SettingsRoot(
+    onNavigateBack: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
+    purchaseLauncher: SupporterPurchaseLauncher = koinInject()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    ObserveAsEvents(viewModel.events) { event ->
+        when (event) {
+            SettingsEvent.NavigateBack -> onNavigateBack()
+            SettingsEvent.LaunchSupporterPurchase -> {
+                val activity = context.findActivity() ?: return@ObserveAsEvents
+                coroutineScope.launch {
+                    val result = purchaseLauncher.launchPurchase(activity)
+                    viewModel.onPurchaseLaunchResult(result)
+                }
+            }
+
+            is SettingsEvent.ShowMessage -> {
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar(event.message.asString(context))
+                }
+            }
+        }
+    }
+
+    SettingsScreen(
+        state = state,
+        snackbarHostState = snackbarHostState,
+        onAction = viewModel::onAction
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    state: SettingsState,
+    onAction: (SettingsAction) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+    val systemDark = isSystemInDarkTheme()
+    val isDarkTheme = when (state.themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.surfacePage,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        topBar = {
+            KardoTopAppBar(
+                title = stringResource(R.string.settings_title),
+                onBackClick = { onAction(SettingsAction.OnBackClick) },
+                actions = {
+                    KardoIconButton(
+                        onClick = {
+                            onAction(SettingsAction.OnToggleTheme(currentlyDark = isDarkTheme))
+                        },
+                        icon = if (isDarkTheme) KardoIcons.Sun else KardoIcons.Moon,
+                        contentDescription = stringResource(
+                            if (isDarkTheme) {
+                                R.string.cd_switch_to_light_theme
+                            } else {
+                                R.string.cd_switch_to_dark_theme
+                            }
+                        ),
+                        modifier = Modifier.padding(end = spacing.xs)
+                    )
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.xl, vertical = spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = KardoMaxContentWidth)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.xl)
+                ) {
+                    SupporterCard(
+                        state = state,
+                        onAction = onAction
+                    )
+
+                    ThemePackSectionCard(
+                        selectedThemePack = state.themePack,
+                        isSupporter = state.isSupporter,
+                        onSelectThemePack = { onAction(SettingsAction.OnSelectThemePack(it)) }
+                    )
+
+                    BrandPillSectionCard(
+                        showBrandPill = state.showBrandPill,
+                        brandPillText = state.brandPillText,
+                        isSupporter = state.isSupporter,
+                        onToggleShowBrandPill = { onAction(SettingsAction.OnToggleShowBrandPill(it)) },
+                        onBrandPillTextChange = { onAction(SettingsAction.OnBrandPillTextChange(it)) },
+                        onLockedClick = { onAction(SettingsAction.OnOpenSupporterSheet) }
+                    )
+
+                    if (state.isDebugBuild) {
+                        DebugSupporterCard(
+                            isDebugOverrideEnabled = state.isDebugOverrideEnabled,
+                            onToggle = { onAction(SettingsAction.OnToggleDebugSupporter(it)) }
+                        )
+                    }
+                }
+            }
+
+            if (state.appVersionName.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.settings_version_label, state.appVersionName),
+                    style = typography.listSub,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.xl, vertical = spacing.md)
+                )
+            }
+        }
+    }
+
+    if (state.isSupporterSheetVisible) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { onAction(SettingsAction.OnDismissSupporterSheet) },
+            sheetState = sheetState,
+            containerColor = colors.surfaceCanvas,
+            contentColor = colors.textPrimary
+        ) {
+            SupporterUnlockSheetContent(
+                localizedPrice = state.localizedPrice,
+                purchaseState = state.purchaseState,
+                supporterError = state.supporterError,
+                onPurchaseClick = { onAction(SettingsAction.OnPurchaseSupporterClick) },
+                onRestoreClick = { onAction(SettingsAction.OnRestorePurchaseClick) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SupporterCard(
+    state: SettingsState,
+    onAction: (SettingsAction) -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+    val shapes = KardoTheme.shapes
+
+    KardoCard(
+        variant = if (state.isSupporter) KardoCardVariant.DeckNote else KardoCardVariant.FormBlock,
+        onClick = if (!state.isSupporter) {
+            { onAction(SettingsAction.OnOpenSupporterSheet) }
+        } else {
+            null
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        val titleColor = if (state.isSupporter) colors.textOnCandy else colors.textPrimary
+        val bodyColor = if (state.isSupporter) colors.textOnCandy else colors.textSecondary
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md)
+            ) {
+                KardoAppIconBadge(size = 42.dp)
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (state.isSupporter) {
+                                R.string.settings_supporter_title_unlocked
+                            } else {
+                                R.string.settings_supporter_title_locked
+                            }
+                        ),
+                        style = typography.sectionTitle,
+                        color = titleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(
+                            if (state.isSupporter) {
+                                R.string.settings_supporter_desc_unlocked
+                            } else {
+                                R.string.settings_supporter_desc_locked
+                            }
+                        ),
+                        style = typography.listSub,
+                        color = bodyColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (!state.isSupporter) {
+                    Box(
+                        modifier = Modifier
+                            .tactileBorderedSurface(
+                                containerColor = colors.accentPrimary,
+                                borderColor = colors.border,
+                                borderWidth = KardoTheme.borderWidth.thin,
+                                shape = shapes.pill
+                            )
+                            .padding(horizontal = spacing.md, vertical = spacing.xs)
+                    ) {
+                        Text(
+                            text = state.localizedPrice ?: stringResource(R.string.settings_supporter_unlock_cta),
+                            style = typography.badge,
+                            color = colors.textOnCandy,
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .tactileBorderedSurface(
+                                containerColor = KardoPalette.White,
+                                borderColor = KardoPalette.Zinc900,
+                                borderWidth = KardoTheme.borderWidth.thin,
+                                shape = shapes.pill
+                            )
+                            .clip(shapes.pill)
+                            .clickable(
+                                enabled = state.purchaseState != SupporterPurchaseState.LOADING,
+                                onClick = { onAction(SettingsAction.OnRestorePurchaseClick) }
+                            )
+                            .padding(horizontal = spacing.md, vertical = spacing.xs)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_restore_purchase),
+                            style = typography.badge,
+                            color = KardoPalette.Zinc900,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            if (state.purchaseState == SupporterPurchaseState.PENDING) {
+                Text(
+                    text = stringResource(R.string.settings_supporter_pending_notice),
+                    style = typography.listSub,
+                    color = colors.accentPrimary
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemePackSectionCard(
+    selectedThemePack: AppThemePack,
+    isSupporter: Boolean,
+    onSelectThemePack: (AppThemePack) -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    KardoCard(
+        variant = KardoCardVariant.FormBlock,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.md)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_theme_pack_label),
+                style = typography.sectionTitle,
+                color = colors.textPrimary
+            )
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
+                AppThemePack.entries.forEach { pack ->
+                    val isLocked = pack != AppThemePack.CLASSIC && !isSupporter
+                    ThemePackChip(
+                        pack = pack,
+                        isSelected = pack == selectedThemePack,
+                        isLocked = isLocked,
+                        onClick = { onSelectThemePack(pack) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandPillSectionCard(
+    showBrandPill: Boolean,
+    brandPillText: String,
+    isSupporter: Boolean,
+    onToggleShowBrandPill: (Boolean) -> Unit,
+    onBrandPillTextChange: (String) -> Unit,
+    onLockedClick: () -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    KardoCard(
+        variant = KardoCardVariant.FormBlock,
+        modifier = Modifier
+            .fillMaxWidth()
+            .let { base ->
+                if (!isSupporter) base.clickable(onClick = onLockedClick) else base
+            }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.md)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_pill_section_title),
+                    style = typography.sectionTitle,
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!isSupporter) {
+                    Icon(
+                        painter = KardoIcons.Lock,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.md)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_pill_show_label),
+                        style = typography.cardLabel,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_pill_show_desc),
+                        style = typography.listSub,
+                        color = colors.textSecondary
+                    )
+                }
+                Switch(
+                    checked = showBrandPill,
+                    onCheckedChange = { checked ->
+                        if (isSupporter) onToggleShowBrandPill(checked) else onLockedClick()
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = colors.textOnCandy,
+                        checkedTrackColor = colors.accentPrimary,
+                        checkedBorderColor = colors.border,
+                        uncheckedThumbColor = colors.border,
+                        uncheckedTrackColor = colors.surfaceCanvas,
+                        uncheckedBorderColor = colors.border
+                    )
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(
+                    text = stringResource(R.string.settings_pill_text_label),
+                    style = typography.listSub,
+                    color = colors.textSecondary
+                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    KardoTextField(
+                        value = brandPillText,
+                        onValueChange = { raw ->
+                            if (isSupporter) {
+                                onBrandPillTextChange(raw.take(WidgetBrandPillConfig.MAX_LENGTH))
+                            } else {
+                                onLockedClick()
+                            }
+                        },
+                        placeholder = stringResource(R.string.settings_pill_text_placeholder),
+                        enabled = isSupporter && showBrandPill,
+                        singleLine = true,
+                        isMono = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (!isSupporter) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable(onClick = onLockedClick)
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_pill_text_hint),
+                    style = typography.listSub,
+                    color = colors.textSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DebugSupporterCard(
+    isDebugOverrideEnabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    KardoCard(
+        variant = KardoCardVariant.FormBlock,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.md)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.settings_debug_section_title),
+                    style = typography.sectionTitle,
+                    color = colors.textPrimary
+                )
+                Spacer(modifier = Modifier.height(spacing.xs))
+                Text(
+                    text = stringResource(R.string.settings_debug_supporter_label),
+                    style = typography.cardLabel,
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = stringResource(R.string.settings_debug_supporter_desc),
+                    style = typography.listSub,
+                    color = colors.textSecondary
+                )
+            }
+            Switch(
+                checked = isDebugOverrideEnabled,
+                onCheckedChange = onToggle
+            )
+        }
+    }
+}
+
+@Composable
+private fun SupporterUnlockSheetContent(
+    localizedPrice: String?,
+    purchaseState: SupporterPurchaseState,
+    supporterError: com.lihan.kardo.core.domain.SupporterError?,
+    onPurchaseClick: () -> Unit,
+    onRestoreClick: () -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xl)
+            .padding(top = spacing.sm, bottom = spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        KardoAppIconBadge(size = 68.dp)
+
+        Spacer(modifier = Modifier.height(spacing.lg))
+
+        Text(
+            text = stringResource(R.string.supporter_sheet_title),
+            style = typography.pageTitle.copy(
+                fontSize = 26.sp,
+                lineHeight = 32.sp,
+                fontWeight = FontWeight.ExtraBold
+            ),
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(spacing.xxl))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.xs)
+        ) {
+            SupporterFeatureStep(
+                title = stringResource(R.string.supporter_sheet_feature_themes_title),
+                showConnector = true
+            )
+            SupporterFeatureStep(
+                title = stringResource(R.string.supporter_sheet_feature_pill_title),
+                showConnector = true
+            )
+            SupporterFeatureStep(
+                title = stringResource(R.string.supporter_sheet_feature_once_title),
+                showConnector = false
+            )
+        }
+
+        if (purchaseState == SupporterPurchaseState.PENDING) {
+            Spacer(modifier = Modifier.height(spacing.md))
+            Text(
+                text = stringResource(R.string.settings_supporter_pending_notice),
+                style = typography.listSub,
+                color = colors.accentPrimary,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        if (supporterError != null) {
+            Spacer(modifier = Modifier.height(spacing.md))
+            Text(
+                text = supporterError.toUiText().asString(),
+                style = typography.listSub,
+                color = colors.accentDanger,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Spacer(modifier = Modifier.height(spacing.xxl))
+
+        val ctaText = if (localizedPrice != null) {
+            stringResource(R.string.supporter_sheet_cta_with_price, localizedPrice)
+        } else {
+            stringResource(R.string.settings_supporter_unlock_cta)
+        }
+
+        KardoButton(
+            onClick = onPurchaseClick,
+            variant = KardoButtonVariant.Primary,
+            enabled = purchaseState != SupporterPurchaseState.LOADING &&
+                purchaseState != SupporterPurchaseState.PENDING,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = ctaText)
+        }
+
+        Spacer(modifier = Modifier.height(spacing.sm))
+
+        Text(
+            text = stringResource(R.string.supporter_sheet_reassurance),
+            style = typography.listSub,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center
+        )
+
+        TextButton(
+            onClick = onRestoreClick,
+            enabled = purchaseState != SupporterPurchaseState.LOADING
+        ) {
+            Text(
+                text = stringResource(R.string.settings_restore_purchase),
+                style = typography.listSub,
+                color = colors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun SupporterFeatureStep(
+    title: String,
+    showConnector: Boolean
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(spacing.md)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxHeight()
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(colors.accentPrimary)
+                    .border(1.5.dp, colors.border, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = KardoIcons.Check,
+                    contentDescription = null,
+                    tint = colors.textOnCandy,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            if (showConnector) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(spacing.lg)
+                        .background(colors.border.copy(alpha = 0.2f))
+                )
+            }
+        }
+
+        Text(
+            text = title,
+            style = typography.cardLabel.copy(
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            color = colors.textPrimary,
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 4.dp, bottom = if (showConnector) spacing.lg else 0.dp)
+        )
+    }
+}
+
+@Composable
+private fun KardoAppIconBadge(
+    size: Dp,
+    modifier: Modifier = Modifier
+) {
+    val colors = KardoTheme.colors
+    val shape = RoundedCornerShape(size * 0.26f)
+    Box(
+        modifier = modifier
+            .size(size)
+            .tactileShadow(
+                offset = 3.dp,
+                shape = shape,
+                color = colors.shadow
+            )
+            .tactileBorderedSurface(
+                containerColor = KardoPalette.Yellow400,
+                borderColor = KardoPalette.Zinc900,
+                borderWidth = 2.dp,
+                shape = shape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = KardoIcons.AppMark,
+            contentDescription = null,
+            modifier = Modifier.size(size * 0.78f)
+        )
+    }
+}
+
+@Composable
+private fun ThemePackChip(
+    pack: AppThemePack,
+    isSelected: Boolean,
+    isLocked: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = KardoTheme.colors
+    val shapes = KardoTheme.shapes
+    val borderWidth = KardoTheme.borderWidth
+    val elevation = KardoTheme.elevation
+    val typography = KardoTheme.typography
+    val spacing = KardoTheme.spacing
+    val style = pack.toThemeStyle()
+
+    val containerColor = if (isSelected) colors.accentPrimary else colors.surfaceCanvas
+    val contentColor = if (isSelected) colors.textOnCandy else colors.textPrimary
+    val shadowOffset = if (isSelected) elevation.control else elevation.none
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .semantics { selected = isSelected }
+            .tactileShadow(
+                offset = shadowOffset,
+                shape = shapes.pill,
+                color = colors.shadow
+            )
+            .tactileBorderedSurface(
+                containerColor = containerColor,
+                borderColor = colors.border,
+                borderWidth = borderWidth.thin,
+                shape = shapes.pill
+            ),
+        shape = shapes.pill,
+        color = Color.Transparent,
+        contentColor = contentColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = spacing.mdPlus, vertical = spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+        ) {
+            Box(
+                modifier = Modifier.size(width = 22.dp, height = 14.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(style.previewSurface)
+                        .border(1.5.dp, style.previewBorder, CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = 8.dp)
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(style.previewAccent)
+                        .border(1.5.dp, style.previewBorder, CircleShape)
+                )
+            }
+            Text(
+                text = stringResource(pack.labelRes()),
+                style = typography.listSub,
+                color = contentColor,
+                maxLines = 1
+            )
+            if (isLocked) {
+                Icon(
+                    painter = KardoIcons.Lock,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+    }
+}
+
+private fun AppThemePack.toThemeStyle(): KardoThemeStyle {
+    return when (this) {
+        AppThemePack.CLASSIC -> KardoThemeStyle.Classic
+        AppThemePack.RETRO_RECEIPT -> KardoThemeStyle.RetroReceipt
+        AppThemePack.POCKET_CONSOLE -> KardoThemeStyle.PocketConsole
+        AppThemePack.MATCHA_PAPER -> KardoThemeStyle.MatchaPaper
+        AppThemePack.CYBER_POP -> KardoThemeStyle.CyberPop
+        AppThemePack.BERRY_SODA -> KardoThemeStyle.BerrySoda
+    }
+}
+
+@StringRes
+private fun AppThemePack.labelRes(): Int {
+    return when (this) {
+        AppThemePack.CLASSIC -> R.string.theme_pack_classic
+        AppThemePack.RETRO_RECEIPT -> R.string.theme_pack_retro_receipt
+        AppThemePack.POCKET_CONSOLE -> R.string.theme_pack_pocket_console
+        AppThemePack.MATCHA_PAPER -> R.string.theme_pack_matcha_paper
+        AppThemePack.CYBER_POP -> R.string.theme_pack_cyber_pop
+        AppThemePack.BERRY_SODA -> R.string.theme_pack_berry_soda
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? {
+    return when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+}
+
+@Preview(name = "Settings Locked Light", showBackground = true)
+@Composable
+private fun SettingsLockedLightPreview() {
+    KardoTheme(darkTheme = false) {
+        SettingsScreen(
+            state = SettingsState(
+                isSupporter = false,
+                localizedPrice = "NT$90",
+                appVersionName = "1.0.4",
+                isDebugBuild = true
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Settings Unlocked Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun SettingsUnlockedDarkPreview() {
+    KardoTheme(darkTheme = true) {
+        SettingsScreen(
+            state = SettingsState(
+                themeMode = ThemeMode.DARK,
+                themePack = AppThemePack.CYBER_POP,
+                isSupporter = true,
+                showBrandPill = true,
+                brandPillText = "MY CARD",
+                appVersionName = "1.0.4",
+                isDebugBuild = false
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Supporter Sheet Light", showBackground = true)
+@Composable
+private fun SupporterSheetLightPreview() {
+    KardoTheme(darkTheme = false) {
+        Surface(color = KardoTheme.colors.surfaceCanvas) {
+            SupporterUnlockSheetContent(
+                localizedPrice = "NT$90",
+                purchaseState = SupporterPurchaseState.IDLE,
+                supporterError = null,
+                onPurchaseClick = {},
+                onRestoreClick = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "Supporter Sheet Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun SupporterSheetDarkPreview() {
+    KardoTheme(darkTheme = true) {
+        Surface(color = KardoTheme.colors.surfaceCanvas) {
+            SupporterUnlockSheetContent(
+                localizedPrice = "NT$90",
+                purchaseState = SupporterPurchaseState.IDLE,
+                supporterError = null,
+                onPurchaseClick = {},
+                onRestoreClick = {}
+            )
+        }
+    }
+}

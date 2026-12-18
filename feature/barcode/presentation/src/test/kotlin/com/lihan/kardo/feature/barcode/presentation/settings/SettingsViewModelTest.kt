@@ -1,0 +1,193 @@
+package com.lihan.kardo.feature.barcode.presentation.settings
+
+import assertk.assertThat
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
+import com.lihan.kardo.core.domain.AppBuildInfo
+import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.SupporterEntitlement
+import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
+import com.lihan.kardo.core.domain.SupporterRefreshOutcome
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.feature.barcode.domain.WidgetSyncNotifier
+import com.lihan.kardo.feature.barcode.presentation.FakeSupporterRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeThemePreferencesRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeWidgetAppearancePreferencesRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModelTest {
+
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private class FakeWidgetSyncNotifier : WidgetSyncNotifier {
+        var notifyCount: Int = 0
+            private set
+
+        override suspend fun notifyWidgetDataChanged() {
+            notifyCount++
+        }
+    }
+
+    private fun createViewModel(
+        themePrefs: FakeThemePreferencesRepository = FakeThemePreferencesRepository(),
+        appearancePrefs: FakeWidgetAppearancePreferencesRepository = FakeWidgetAppearancePreferencesRepository(),
+        supporterRepo: FakeSupporterRepository = FakeSupporterRepository(),
+        widgetSyncNotifier: FakeWidgetSyncNotifier = FakeWidgetSyncNotifier(),
+        isDebug: Boolean = false
+    ) = SettingsViewModel(
+        themePreferencesRepository = themePrefs,
+        widgetAppearancePreferencesRepository = appearancePrefs,
+        supporterRepository = supporterRepo,
+        widgetSyncNotifier = widgetSyncNotifier,
+        appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = isDebug)
+    )
+
+    @Test
+    fun `selecting locked theme or brand pill when not supporter opens supporter sheet without saving`() = runTest {
+        val themePrefs = FakeThemePreferencesRepository()
+        val appearancePrefs = FakeWidgetAppearancePreferencesRepository()
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val viewModel = createViewModel(
+            themePrefs = themePrefs,
+            appearancePrefs = appearancePrefs,
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = false)),
+            widgetSyncNotifier = syncNotifier
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnSelectThemePack(AppThemePack.CYBER_POP))
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isTrue()
+        assertThat(themePrefs.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
+        assertThat(syncNotifier.notifyCount).isEqualTo(0)
+
+        viewModel.onAction(SettingsAction.OnDismissSupporterSheet)
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isFalse()
+
+        viewModel.onAction(SettingsAction.OnToggleShowBrandPill(false))
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isTrue()
+        assertThat(appearancePrefs.observeBrandPillConfig().first().showBrandPill).isTrue()
+
+        viewModel.onAction(SettingsAction.OnDismissSupporterSheet)
+        viewModel.onAction(SettingsAction.OnBrandPillTextChange("CUSTOM"))
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isTrue()
+        assertThat(appearancePrefs.observeBrandPillConfig().first().customText).isEqualTo("")
+    }
+
+    @Test
+    fun `supporter can switch all themes and customize brand pill with 16 char cap and widget sync`() = runTest {
+        val themePrefs = FakeThemePreferencesRepository()
+        val appearancePrefs = FakeWidgetAppearancePreferencesRepository()
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val viewModel = createViewModel(
+            themePrefs = themePrefs,
+            appearancePrefs = appearancePrefs,
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = true)),
+            widgetSyncNotifier = syncNotifier
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnSelectThemePack(AppThemePack.MATCHA_PAPER))
+        assertThat(viewModel.state.value.themePack).isEqualTo(AppThemePack.MATCHA_PAPER)
+        assertThat(syncNotifier.notifyCount).isEqualTo(1)
+
+        viewModel.onAction(SettingsAction.OnBrandPillTextChange("12345678901234567890"))
+        assertThat(viewModel.state.value.brandPillText).isEqualTo("1234567890123456")
+        assertThat(syncNotifier.notifyCount).isEqualTo(2)
+
+        viewModel.onAction(SettingsAction.OnToggleShowBrandPill(false))
+        assertThat(viewModel.state.value.showBrandPill).isFalse()
+        assertThat(syncNotifier.notifyCount).isEqualTo(3)
+    }
+
+    @Test
+    fun `selecting theme mode updates repository and notifies widget`() = runTest {
+        val themePrefs = FakeThemePreferencesRepository()
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val viewModel = createViewModel(themePrefs = themePrefs, widgetSyncNotifier = syncNotifier)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnSelectThemeMode(ThemeMode.DARK))
+        assertThat(themePrefs.observeThemeMode().first()).isEqualTo(ThemeMode.DARK)
+        assertThat(syncNotifier.notifyCount).isEqualTo(1)
+
+        viewModel.onAction(SettingsAction.OnToggleTheme(currentlyDark = true))
+        assertThat(themePrefs.observeThemeMode().first()).isEqualTo(ThemeMode.LIGHT)
+        assertThat(syncNotifier.notifyCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `restore purchase notifies widget when downgraded and emits message`() = runTest {
+        val supporterRepo = FakeSupporterRepository().apply {
+            refreshOutcome = SupporterRefreshOutcome.NotOwned(downgraded = true)
+        }
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val viewModel = createViewModel(supporterRepo = supporterRepo, widgetSyncNotifier = syncNotifier)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        val initialSyncCount = syncNotifier.notifyCount
+        viewModel.onAction(SettingsAction.OnRestorePurchaseClick)
+
+        assertThat(syncNotifier.notifyCount).isEqualTo(initialSyncCount + 1)
+        val event = viewModel.events.first()
+        assertThat(event is SettingsEvent.ShowMessage).isTrue()
+    }
+
+    @Test
+    fun `debug toggle is ignored in release build and works in debug build`() = runTest {
+        val releaseRepo = FakeSupporterRepository()
+        val releaseVm = createViewModel(supporterRepo = releaseRepo, isDebug = false)
+        backgroundScope.launch(testDispatcher) { releaseVm.state.collect {} }
+        releaseVm.onAction(SettingsAction.OnToggleDebugSupporter(true))
+        assertThat(releaseVm.state.value.isSupporter).isFalse()
+
+        val debugRepo = FakeSupporterRepository()
+        val debugVm = createViewModel(supporterRepo = debugRepo, isDebug = true)
+        backgroundScope.launch(testDispatcher) { debugVm.state.collect {} }
+        debugVm.onAction(SettingsAction.OnToggleDebugSupporter(true))
+        assertThat(debugVm.state.value.isSupporter).isTrue()
+        assertThat(debugVm.state.value.isDebugOverrideEnabled).isTrue()
+
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val syncVm = createViewModel(
+            supporterRepo = debugRepo,
+            widgetSyncNotifier = syncNotifier,
+            isDebug = true
+        )
+        backgroundScope.launch(testDispatcher) { syncVm.state.collect {} }
+        syncVm.onAction(SettingsAction.OnToggleDebugSupporter(false))
+        assertThat(syncVm.state.value.isSupporter).isFalse()
+        assertThat(syncNotifier.notifyCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `purchase click emits LaunchSupporterPurchase and Unavailable launch emits message`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onAction(SettingsAction.OnPurchaseSupporterClick)
+        assertThat(viewModel.events.first()).isEqualTo(SettingsEvent.LaunchSupporterPurchase)
+
+        viewModel.onPurchaseLaunchResult(SupporterPurchaseLaunchResult.Unavailable)
+        assertThat(viewModel.events.first() is SettingsEvent.ShowMessage).isTrue()
+    }
+}

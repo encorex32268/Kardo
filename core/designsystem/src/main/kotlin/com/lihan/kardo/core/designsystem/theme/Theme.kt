@@ -104,9 +104,11 @@ object KardoTheme {
 @Composable
 fun KardoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    style: KardoThemeStyle = KardoThemeStyle.Classic,
     content: @Composable () -> Unit
 ) {
-    val kardoColors = if (darkTheme) DarkKardoColors else LightKardoColors
+    val kardoColors = style.colorsFor(darkTheme)
+    val kardoTypography = style.typography()
     val materialColorScheme = if (darkTheme) {
         kardoColors.toDarkColorScheme()
     } else {
@@ -115,7 +117,7 @@ fun KardoTheme(
 
     CompositionLocalProvider(
         LocalKardoColors provides kardoColors,
-        LocalKardoTypography provides DefaultKardoTypography,
+        LocalKardoTypography provides kardoTypography,
         LocalKardoShapes provides DefaultKardoShapes,
         LocalKardoSpacing provides DefaultKardoSpacing,
         LocalKardoBorderWidth provides DefaultKardoBorderWidth,
@@ -123,7 +125,7 @@ fun KardoTheme(
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,
-            typography = KardoMaterialTypography,
+            typography = kardoTypography.toMaterialTypography(),
             content = content
         )
     }

@@ -96,7 +96,7 @@ class KardoListViewModelTest {
     )
 
     @Test
-    fun `free plan blocks selecting a 6th barcode and allows swapping after unchecking`() = runTest {
+    fun `free plan has no selection limit and allows selecting more than 5 barcodes`() = runTest {
         val repository = FakeBarcodeRepository(
             (1..6).map { i -> sampleItem(id = "$i", selected = i <= 5, index = i.toLong()) }
         )
@@ -104,44 +104,13 @@ class KardoListViewModelTest {
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
-        assertThat(viewModel.state.value.maxSelectedCount).isEqualTo(5)
-        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
-
-        viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = true))
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
-        assertThat(repository.currentItems.first { it.id == "6" }.isSelectedForWidget).isFalse()
-
-        viewModel.onAction(KardoListAction.OnToggleSelected(id = "5", isSelected = false))
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(4)
+        assertThat(viewModel.state.value.maxSelectedCount).isNull()
         assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
 
         viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = true))
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
-        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
         assertThat(repository.currentItems.first { it.id == "6" }.isSelectedForWidget).isTrue()
-    }
-
-    @Test
-    fun `free plan with legacy over-limit selection blocks adding 7th but allows unchecking`() = runTest {
-        val repository = FakeBarcodeRepository(
-            (1..7).map { i -> sampleItem(id = "$i", selected = i <= 6, index = i.toLong()) }
-        )
-        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository(SubscriptionPlan.FREE))
-        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
-
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
-        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
-
-        viewModel.onAction(KardoListAction.OnToggleSelected(id = "7", isSelected = true))
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
-
-        viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = false))
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
-        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
-
-        viewModel.onAction(KardoListAction.OnToggleSelected(id = "5", isSelected = false))
-        assertThat(viewModel.state.value.selectedCount).isEqualTo(4)
-        assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
     }
 
     @Test
