@@ -89,8 +89,23 @@ fun KardoListScreen(
                 title = stringResource(R.string.kardo_list_title),
                 onBackClick = { onAction(KardoListAction.OnBackClick) },
                 actions = {
+                    val chipLabel = if (state.maxSelectedCount != null) {
+                        stringResource(
+                            R.string.kardo_list_selected_count_with_limit,
+                            state.selectedCount,
+                            state.maxSelectedCount
+                        )
+                    } else {
+                        stringResource(R.string.kardo_list_selected_count, state.selectedCount)
+                    }
+                    val chipColor = if (state.isSelectionLimitReached) {
+                        colors.accentPrimary
+                    } else {
+                        colors.accentSuccess
+                    }
                     KardoSyncChip(
-                        label = stringResource(R.string.kardo_list_selected_count, state.selectedCount),
+                        label = chipLabel,
+                        containerColor = chipColor,
                         modifier = Modifier.padding(end = spacing.lg)
                     )
                 }
@@ -160,6 +175,7 @@ fun KardoListScreen(
                 ) { item ->
                     KardoListRow(
                         item = item,
+                        checkboxEnabled = item.isSelectedForWidget || !state.isSelectionLimitReached,
                         onToggle = { isSelected ->
                             onAction(KardoListAction.OnToggleSelected(item.id, isSelected))
                         },
@@ -175,6 +191,7 @@ fun KardoListScreen(
 @Composable
 private fun KardoListRow(
     item: KardoListItemUi,
+    checkboxEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -236,7 +253,8 @@ private fun KardoListRow(
 
             KardoCheckbox(
                 checked = item.isSelectedForWidget,
-                onCheckedChange = onToggle
+                onCheckedChange = onToggle,
+                enabled = checkboxEnabled
             )
         }
     }
@@ -319,6 +337,37 @@ private fun KardoListTabletLightPreview() {
     KardoTheme(darkTheme = false) {
         KardoListScreen(
             state = KardoListState(items = SampleListItems, isLoading = false),
+            onAction = {}
+        )
+    }
+}
+
+private val SampleLimitReachedItems = listOf(
+    KardoListItemUi("1", "手機條碼", "/7K9P2M8", KardoCardIcon.Invoice, KardoCardTone.Coral, true),
+    KardoListItemUi("2", "7-ELEVEN", "OP98210473", KardoCardIcon.SevenEleven, KardoCardTone.Yellow, true),
+    KardoListItemUi("3", "全家", "FM20485910", KardoCardIcon.FamilyMart, KardoCardTone.Sky, true),
+    KardoListItemUi("4", "全聯", "PX11223344", KardoCardIcon.PxMart, KardoCardTone.Mint, true),
+    KardoListItemUi("5", "中油 VIP", "CPC5519023", KardoCardIcon.Fuel, KardoCardTone.Aqua, true),
+    KardoListItemUi("6", "健身房", "GYM889900", KardoCardIcon.Dumbbell, KardoCardTone.Lilac, false)
+)
+
+@Preview(name = "Limit Reached Light", showBackground = true)
+@Composable
+private fun KardoListLimitReachedLightPreview() {
+    KardoTheme(darkTheme = false) {
+        KardoListScreen(
+            state = KardoListState(items = SampleLimitReachedItems, maxSelectedCount = 5, isLoading = false),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Limit Reached Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun KardoListLimitReachedDarkPreview() {
+    KardoTheme(darkTheme = true) {
+        KardoListScreen(
+            state = KardoListState(items = SampleLimitReachedItems, maxSelectedCount = 5, isLoading = false),
             onAction = {}
         )
     }

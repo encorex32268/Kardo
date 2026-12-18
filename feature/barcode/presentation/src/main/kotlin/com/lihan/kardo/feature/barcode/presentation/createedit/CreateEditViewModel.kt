@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.domain.Result
+import com.lihan.kardo.core.domain.SubscriptionRepository
 import com.lihan.kardo.core.domain.onSuccess
 import com.lihan.kardo.feature.barcode.domain.BarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.BarcodeRepository
@@ -19,6 +20,7 @@ import com.lihan.kardo.feature.barcode.presentation.mapper.toUiText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,7 +29,8 @@ import java.util.UUID
 class CreateEditViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val barcodeRepository: BarcodeRepository,
-    private val barcodeMatrixEncoder: BarcodeMatrixEncoder
+    private val barcodeMatrixEncoder: BarcodeMatrixEncoder,
+    private val subscriptionRepository: SubscriptionRepository
 ) : ViewModel() {
 
     private val barcodeId: String? = savedStateHandle.get<String>(KEY_BARCODE_ID)
@@ -186,17 +189,24 @@ class CreateEditViewModel(
         }
 
         _state.update { it.copy(isSaving = true) }
-        val item = BarcodeItem(
-            id = current.barcodeId ?: UUID.randomUUID().toString(),
-            title = current.title.trim(),
-            code = normalizedCode,
-            icon = current.selectedIcon.toDomainKey(),
-            tone = current.selectedTone.toDomainKey(),
-            isSelectedForWidget = existingSelectedForWidget,
-            createdAtEpochMillis = existingCreatedAt ?: System.currentTimeMillis()
-        )
 
         viewModelScope.launch {
+            val isSelectedForWidget = if (current.isEditMode) {
+                existingSelectedForWidget
+            } else {
+                val plan = subscriptionRepository.observePlan().first()
+                val selectedCount = barcodeRepository.observeSelectedBarcodes().first().size
+                plan.canSelectMore(selectedCount)
+            }
+            val item = BarcodeItem(
+                id = current.barcodeId ?: UUID.randomUUID().toString(),
+                title = current.title.trim(),
+                code = normalizedCode,
+                icon = current.selectedIcon.toDomainKey(),
+                tone = current.selectedTone.toDomainKey(),
+                isSelectedForWidget = isSelectedForWidget,
+                createdAtEpochMillis = existingCreatedAt ?: System.currentTimeMillis()
+            )
             barcodeRepository.upsertBarcode(item)
                 .onSuccess {
                     _events.send(CreateEditEvent.NavigateBack)

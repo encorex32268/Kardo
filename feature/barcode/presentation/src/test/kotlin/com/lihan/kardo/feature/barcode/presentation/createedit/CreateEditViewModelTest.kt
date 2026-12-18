@@ -10,11 +10,13 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
+import com.lihan.kardo.core.domain.SubscriptionPlan
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeSubscriptionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -47,7 +49,8 @@ class CreateEditViewModelTest {
         val viewModel = CreateEditViewModel(
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
-            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("   "))
@@ -65,7 +68,8 @@ class CreateEditViewModelTest {
         val viewModel = CreateEditViewModel(
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
-            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
         )
 
         viewModel.onAction(CreateEditAction.OnIconSelect(KardoCardIcon.Invoice))
@@ -101,7 +105,8 @@ class CreateEditViewModelTest {
         val viewModel = CreateEditViewModel(
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "edit-1")),
             barcodeRepository = repository,
-            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
         )
 
         assertThat(viewModel.state.value.isEditMode).isTrue()
@@ -121,7 +126,8 @@ class CreateEditViewModelTest {
         val viewModel = CreateEditViewModel(
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = FakeBarcodeRepository(),
-            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
         )
 
         assertThat(viewModel.state.value.showIconPickerSheet).isFalse()
@@ -138,5 +144,99 @@ class CreateEditViewModelTest {
         viewModel.onAction(CreateEditAction.OnIconSelect(KardoCardIcon.Dumbbell))
         assertThat(viewModel.state.value.selectedIcon).isEqualTo(KardoCardIcon.Dumbbell)
         assertThat(viewModel.state.value.showIconPickerSheet).isFalse()
+    }
+
+    private fun selectedItem(id: String, selected: Boolean = true) = BarcodeItem(
+        id = id,
+        title = "Card $id",
+        code = "CODE$id",
+        icon = BarcodeIconKey.SHOPPING_BAG,
+        tone = BarcodeToneKey.YELLOW,
+        isSelectedForWidget = selected,
+        createdAtEpochMillis = 100L
+    )
+
+    @Test
+    fun `creating new barcode when free limit reached saves it unselected`() = runTest {
+        val repository = FakeBarcodeRepository((1..5).map { selectedItem("$it") })
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("6th Card"))
+        viewModel.onAction(CreateEditAction.OnCodeChange("CODE666"))
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+
+        assertThat(repository.currentItems.size).isEqualTo(6)
+        val saved = repository.currentItems.first { it.title == "6th Card" }
+        assertThat(saved.isSelectedForWidget).isFalse()
+        assertThat(viewModel.events.first()).isEqualTo(CreateEditEvent.NavigateBack)
+    }
+
+    @Test
+    fun `creating new barcode below free limit saves it selected`() = runTest {
+        val repository = FakeBarcodeRepository((1..4).map { selectedItem("$it") })
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("5th Card"))
+        viewModel.onAction(CreateEditAction.OnCodeChange("CODE555"))
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+
+        val saved = repository.currentItems.first { it.title == "5th Card" }
+        assertThat(saved.isSelectedForWidget).isTrue()
+    }
+
+    @Test
+    fun `editing existing barcodes at free limit preserves selection state`() = runTest {
+        val items = (1..4).map { selectedItem("$it", selected = true) } +
+            selectedItem("5", selected = true) +
+            selectedItem("6", selected = false)
+        val repository = FakeBarcodeRepository(items)
+
+        val editSelectedVm = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "5")),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+        )
+        editSelectedVm.onAction(CreateEditAction.OnTitleChange("Updated 5"))
+        editSelectedVm.onAction(CreateEditAction.OnSaveClick)
+        assertThat(repository.currentItems.first { it.id == "5" }.isSelectedForWidget).isTrue()
+
+        val editUnselectedVm = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "6")),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+        )
+        editUnselectedVm.onAction(CreateEditAction.OnTitleChange("Updated 6"))
+        editUnselectedVm.onAction(CreateEditAction.OnSaveClick)
+        assertThat(repository.currentItems.first { it.id == "6" }.isSelectedForWidget).isFalse()
+    }
+
+    @Test
+    fun `creating new barcode on pro plan above 5 selected saves it selected`() = runTest {
+        val repository = FakeBarcodeRepository((1..5).map { selectedItem("$it") })
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.PRO)
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("6th Pro Card"))
+        viewModel.onAction(CreateEditAction.OnCodeChange("PRO666"))
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+
+        val saved = repository.currentItems.first { it.title == "6th Pro Card" }
+        assertThat(saved.isSelectedForWidget).isTrue()
     }
 }

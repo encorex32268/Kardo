@@ -2,10 +2,15 @@ package com.lihan.kardo.feature.barcode.presentation.list
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import com.lihan.kardo.core.domain.SubscriptionPlan
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeSubscriptionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -57,7 +62,7 @@ class KardoListViewModelTest {
                 )
             )
         )
-        val viewModel = KardoListViewModel(repository)
+        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository())
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.selectedCount).isEqualTo(1)
@@ -68,7 +73,7 @@ class KardoListViewModelTest {
 
     @Test
     fun `navigation actions emit expected events`() = runTest {
-        val viewModel = KardoListViewModel(FakeBarcodeRepository())
+        val viewModel = KardoListViewModel(FakeBarcodeRepository(), FakeSubscriptionRepository())
 
         viewModel.onAction(KardoListAction.OnAddClick)
         assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.NavigateToCreate)
@@ -78,5 +83,80 @@ class KardoListViewModelTest {
 
         viewModel.onAction(KardoListAction.OnBackClick)
         assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.NavigateBack)
+    }
+
+    private fun sampleItem(id: String, selected: Boolean, index: Long): BarcodeItem = BarcodeItem(
+        id = id,
+        title = "Card $id",
+        code = if (index == 1L) "/CARRIER" else "CODE$id",
+        icon = BarcodeIconKey.INVOICE,
+        tone = BarcodeToneKey.YELLOW,
+        isSelectedForWidget = selected,
+        createdAtEpochMillis = index * 100L
+    )
+
+    @Test
+    fun `free plan blocks selecting a 6th barcode and allows swapping after unchecking`() = runTest {
+        val repository = FakeBarcodeRepository(
+            (1..6).map { i -> sampleItem(id = "$i", selected = i <= 5, index = i.toLong()) }
+        )
+        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository(SubscriptionPlan.FREE))
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
+        assertThat(viewModel.state.value.maxSelectedCount).isEqualTo(5)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = true))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
+        assertThat(repository.currentItems.first { it.id == "6" }.isSelectedForWidget).isFalse()
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "5", isSelected = false))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(4)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = true))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
+        assertThat(repository.currentItems.first { it.id == "6" }.isSelectedForWidget).isTrue()
+    }
+
+    @Test
+    fun `free plan with legacy over-limit selection blocks adding 7th but allows unchecking`() = runTest {
+        val repository = FakeBarcodeRepository(
+            (1..7).map { i -> sampleItem(id = "$i", selected = i <= 6, index = i.toLong()) }
+        )
+        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository(SubscriptionPlan.FREE))
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "7", isSelected = true))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = false))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isTrue()
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "5", isSelected = false))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(4)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
+    }
+
+    @Test
+    fun `pro plan has no limit and allows selecting more than 5 barcodes`() = runTest {
+        val repository = FakeBarcodeRepository(
+            (1..6).map { i -> sampleItem(id = "$i", selected = i <= 5, index = i.toLong()) }
+        )
+        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository(SubscriptionPlan.PRO))
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.maxSelectedCount).isNull()
+        assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = true))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
+        assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
     }
 }
