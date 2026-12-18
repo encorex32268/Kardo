@@ -7,6 +7,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.lihan.kardo.core.designsystem.R
@@ -154,18 +155,62 @@ val DefaultKardoTypography = KardoTypography(
     )
 )
 
-val KardoMaterialTypography = Typography(
-    displayLarge = DefaultKardoTypography.desktopClock,
-    headlineSmall = DefaultKardoTypography.pageTitle,
-    titleLarge = DefaultKardoTypography.appBarTitle,
-    titleMedium = DefaultKardoTypography.sectionTitle,
-    titleSmall = DefaultKardoTypography.listTitle,
-    bodyLarge = DefaultKardoTypography.bodyLead,
-    bodyMedium = DefaultKardoTypography.input,
-    bodySmall = DefaultKardoTypography.cardLabel,
-    labelLarge = DefaultKardoTypography.button,
-    labelMedium = DefaultKardoTypography.listSub,
-    labelSmall = DefaultKardoTypography.badge
+val KardoMaterialTypography = DefaultKardoTypography.toMaterialTypography()
+
+fun KardoTypography.toMaterialTypography(): Typography = Typography(
+    displayLarge = desktopClock,
+    headlineSmall = pageTitle,
+    titleLarge = appBarTitle,
+    titleMedium = sectionTitle,
+    titleSmall = listTitle,
+    bodyLarge = bodyLead,
+    bodyMedium = input,
+    bodySmall = cardLabel,
+    labelLarge = button,
+    labelMedium = listSub,
+    labelSmall = badge
 )
+
+fun KardoTypography.themed(
+    displayFamily: FontFamily,
+    monoFamily: FontFamily = SpaceMonoFontFamily,
+    titleLetterSpacing: TextUnit? = null,
+    labelLetterSpacing: TextUnit? = null,
+    maxDisplayWeight: FontWeight? = null
+): KardoTypography {
+    fun TextStyle.withDisplayStyle(
+        family: FontFamily = displayFamily,
+        letterSpacingOverride: TextUnit? = null
+    ): TextStyle {
+        val cappedWeight = if (maxDisplayWeight != null && (fontWeight ?: FontWeight.Normal) > maxDisplayWeight) {
+            maxDisplayWeight
+        } else {
+            fontWeight
+        }
+        return copy(
+            fontFamily = family,
+            fontWeight = cappedWeight,
+            letterSpacing = letterSpacingOverride ?: letterSpacing
+        )
+    }
+
+    return copy(
+        desktopClock = desktopClock.withDisplayStyle(letterSpacingOverride = titleLetterSpacing),
+        fabSymbol = fabSymbol.withDisplayStyle(),
+        pageTitle = pageTitle.withDisplayStyle(letterSpacingOverride = titleLetterSpacing),
+        appBarTitle = appBarTitle.withDisplayStyle(letterSpacingOverride = titleLetterSpacing),
+        sectionTitle = sectionTitle.withDisplayStyle(letterSpacingOverride = titleLetterSpacing),
+        bodyLead = bodyLead.withDisplayStyle(),
+        button = button.withDisplayStyle(letterSpacingOverride = labelLetterSpacing),
+        input = input.withDisplayStyle(),
+        inputMono = inputMono.withDisplayStyle(family = monoFamily),
+        listTitle = listTitle.withDisplayStyle(letterSpacingOverride = labelLetterSpacing),
+        cardLabel = cardLabel.withDisplayStyle(letterSpacingOverride = labelLetterSpacing),
+        monoTop = monoTop.withDisplayStyle(family = monoFamily),
+        listSub = listSub.withDisplayStyle(family = monoFamily),
+        badge = badge.withDisplayStyle(family = monoFamily),
+        slotMiniTag = slotMiniTag.withDisplayStyle(letterSpacingOverride = labelLetterSpacing)
+    )
+}
 
 val LocalKardoTypography = staticCompositionLocalOf { DefaultKardoTypography }

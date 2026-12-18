@@ -101,6 +101,8 @@ fun BarcodeDisplayCard(
     modules: BooleanArray,
     modifier: Modifier = Modifier,
     barcodeHeight: Dp = 40.dp,
+    showBrandPill: Boolean = true,
+    brandPillText: String? = null,
     onClick: (() -> Unit)? = null
 ) {
     val colors = KardoTheme.colors
@@ -122,8 +124,13 @@ fun BarcodeDisplayCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            KardoBrandPill()
-            Spacer(modifier = Modifier.height(spacing.md))
+            if (showBrandPill) {
+                KardoBrandPill(
+                    text = brandPillText?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: stringResource(R.string.barcode_card_brand_name)
+                )
+                Spacer(modifier = Modifier.height(spacing.md))
+            }
             BarcodeCanvas(
                 modules = modules,
                 barHeight = barcodeHeight,
@@ -161,25 +168,27 @@ fun BarcodeDisplayCard(
 }
 
 @Composable
-private fun KardoBrandPill() {
+private fun KardoBrandPill(text: String) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(KardoPalette.Yellow400)
+            .background(KardoTheme.colors.accentPrimary)
             .border(width = 1.5.dp, color = KardoPalette.Zinc900, shape = CircleShape)
             .padding(horizontal = 10.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = stringResource(R.string.barcode_card_brand_name),
+            text = text,
             style = KardoTheme.typography.cardLabel.copy(
+                fontFamily = KardoTheme.typography.appBarTitle.fontFamily,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp
             ),
             color = KardoPalette.Zinc900,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -235,6 +244,33 @@ private fun BarcodeDisplayCardEnlargedPreview() {
                     modules = SampleBarcodeModules,
                     barcodeHeight = 120.dp,
                     onClick = {}
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "BarcodeDisplayCard Custom & Hidden Pill", showBackground = true)
+@Composable
+private fun BarcodeDisplayCardCustomPillPreview() {
+    KardoTheme(darkTheme = false) {
+        Surface(color = KardoTheme.colors.surfacePage) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BarcodeDisplayCard(
+                    title = "手機條碼",
+                    code = "/7K9P2M8",
+                    modules = SampleBarcodeModules,
+                    showBrandPill = true,
+                    brandPillText = "LIHAN"
+                )
+                BarcodeDisplayCard(
+                    title = "手機條碼",
+                    code = "/7K9P2M8",
+                    modules = SampleBarcodeModules,
+                    showBrandPill = false
                 )
             }
         }

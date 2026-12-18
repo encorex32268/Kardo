@@ -3,6 +3,7 @@ package com.lihan.kardo
 import android.app.Application
 import com.lihan.kardo.core.data.di.coreDataModule
 import com.lihan.kardo.core.database.di.coreDatabaseModule
+import com.lihan.kardo.di.appModule
 import com.lihan.kardo.feature.barcode.data.di.barcodeDataModule
 import com.lihan.kardo.feature.barcode.presentation.di.barcodePresentationModule
 import com.lihan.kardo.feature.widget.di.widgetModule
@@ -17,6 +18,7 @@ class KardoApplication : Application() {
             androidLogger()
             androidContext(this@KardoApplication)
             modules(
+                appModule,
                 coreDataModule,
                 coreDatabaseModule,
                 barcodeDataModule,

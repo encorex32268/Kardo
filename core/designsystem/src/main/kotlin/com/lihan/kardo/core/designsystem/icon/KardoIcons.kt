@@ -43,6 +43,15 @@ object KardoIcons {
     val Save: Painter
         @Composable get() = painterResource(R.drawable.ic_save)
 
+    val Settings: Painter
+        @Composable get() = painterResource(R.drawable.ic_settings)
+
+    val Lock: Painter
+        @Composable get() = painterResource(R.drawable.ic_lock)
+
+    val AppMark: Painter
+        @Composable get() = painterResource(R.drawable.ic_kardo_app_mark)
+
     val Invoice: Painter
         @Composable get() = painterResource(R.drawable.ic_card_invoice)
 

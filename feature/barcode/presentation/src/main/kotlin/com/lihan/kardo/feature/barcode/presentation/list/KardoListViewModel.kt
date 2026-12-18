@@ -9,14 +9,13 @@ import com.lihan.kardo.feature.barcode.presentation.mapper.toCardTone
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class KardoListViewModel(
     private val barcodeRepository: BarcodeRepository,
-    private val subscriptionRepository: SubscriptionRepository
+    subscriptionRepository: SubscriptionRepository
 ) : ViewModel() {
 
     private val _events = Channel<KardoListEvent>(Channel.BUFFERED)
@@ -25,7 +24,7 @@ class KardoListViewModel(
     val state = combine(
         barcodeRepository.observeAllBarcodes(),
         subscriptionRepository.observePlan()
-    ) { items, plan ->
+    ) { items, _ ->
         KardoListState(
             items = items.map { item ->
                 KardoListItemUi(
@@ -37,7 +36,7 @@ class KardoListViewModel(
                     isSelectedForWidget = item.isSelectedForWidget
                 )
             },
-            maxSelectedCount = plan.maxSelectedBarcodes,
+            maxSelectedCount = null,
             isLoading = false
         )
     }.stateIn(
@@ -50,15 +49,6 @@ class KardoListViewModel(
         when (action) {
             is KardoListAction.OnToggleSelected -> {
                 viewModelScope.launch {
-                    if (action.isSelected) {
-                        val plan = subscriptionRepository.observePlan().first()
-                        val selectedItems = barcodeRepository.observeSelectedBarcodes().first()
-                        if (selectedItems.none { it.id == action.id } &&
-                            !plan.canSelectMore(selectedItems.size)
-                        ) {
-                            return@launch
-                        }
-                    }
                     barcodeRepository.setSelectedForWidget(
                         id = action.id,
                         isSelected = action.isSelected

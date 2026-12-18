@@ -157,7 +157,7 @@ class CreateEditViewModelTest {
     )
 
     @Test
-    fun `creating new barcode when free limit reached saves it unselected`() = runTest {
+    fun `creating new barcode on free plan when 5 already selected still saves it selected`() = runTest {
         val repository = FakeBarcodeRepository((1..5).map { selectedItem("$it") })
         val viewModel = CreateEditViewModel(
             savedStateHandle = SavedStateHandle(),
@@ -172,7 +172,7 @@ class CreateEditViewModelTest {
 
         assertThat(repository.currentItems.size).isEqualTo(6)
         val saved = repository.currentItems.first { it.title == "6th Card" }
-        assertThat(saved.isSelectedForWidget).isFalse()
+        assertThat(saved.isSelectedForWidget).isTrue()
         assertThat(viewModel.events.first()).isEqualTo(CreateEditEvent.NavigateBack)
     }
 

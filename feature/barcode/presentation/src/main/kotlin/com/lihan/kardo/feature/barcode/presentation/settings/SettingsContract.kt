@@ -1,0 +1,45 @@
+package com.lihan.kardo.feature.barcode.presentation.settings
+
+import androidx.compose.runtime.Immutable
+import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.SupporterError
+import com.lihan.kardo.core.domain.SupporterPurchaseState
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.presentation.UiText
+
+@Immutable
+data class SettingsState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themePack: AppThemePack = AppThemePack.CLASSIC,
+    val showBrandPill: Boolean = true,
+    val brandPillText: String = "",
+    val isSupporter: Boolean = false,
+    val localizedPrice: String? = null,
+    val purchaseState: SupporterPurchaseState = SupporterPurchaseState.IDLE,
+    val supporterError: SupporterError? = null,
+    val isDebugOverrideEnabled: Boolean = false,
+    val isSupporterSheetVisible: Boolean = false,
+    val appVersionName: String = "",
+    val isDebugBuild: Boolean = false
+)
+
+sealed interface SettingsAction {
+    data object OnBackClick : SettingsAction
+    data class OnToggleTheme(val currentlyDark: Boolean) : SettingsAction
+    data class OnSelectThemeMode(val mode: ThemeMode) : SettingsAction
+    data class OnSelectThemePack(val pack: AppThemePack) : SettingsAction
+    data class OnToggleShowBrandPill(val show: Boolean) : SettingsAction
+    data class OnBrandPillTextChange(val text: String) : SettingsAction
+    data object OnOpenSupporterSheet : SettingsAction
+    data object OnDismissSupporterSheet : SettingsAction
+    data object OnPurchaseSupporterClick : SettingsAction
+    data object OnRestorePurchaseClick : SettingsAction
+    data class OnToggleDebugSupporter(val enabled: Boolean) : SettingsAction
+    data object OnDismissError : SettingsAction
+}
+
+sealed interface SettingsEvent {
+    data object NavigateBack : SettingsEvent
+    data object LaunchSupporterPurchase : SettingsEvent
+    data class ShowMessage(val message: UiText) : SettingsEvent
+}

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,5 +71,39 @@ class DataStoreThemePreferencesRepositoryTest {
             FakePreferencesDataStore(throwIoOnRead = true)
         )
         assertThat(repository.observeThemeMode().first()).isEqualTo(ThemeMode.SYSTEM)
+    }
+
+    @Test
+    fun `default theme pack is CLASSIC when nothing stored`() = runTest {
+        val repository = DataStoreThemePreferencesRepository(FakePreferencesDataStore())
+        assertThat(repository.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
+    }
+
+    @Test
+    fun `setThemePack persists selected theme pack values`() = runTest {
+        val repository = DataStoreThemePreferencesRepository(FakePreferencesDataStore())
+
+        repository.setThemePack(AppThemePack.RETRO_RECEIPT)
+        assertThat(repository.observeThemePack().first()).isEqualTo(AppThemePack.RETRO_RECEIPT)
+
+        repository.setThemePack(AppThemePack.CYBER_POP)
+        assertThat(repository.observeThemePack().first()).isEqualTo(AppThemePack.CYBER_POP)
+    }
+
+    @Test
+    fun `unknown stored theme pack string falls back to CLASSIC`() = runTest {
+        val dataStore = FakePreferencesDataStore(
+            initial = preferencesOf(stringPreferencesKey("theme_pack") to "INVALID_PACK")
+        )
+        val repository = DataStoreThemePreferencesRepository(dataStore)
+        assertThat(repository.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
+    }
+
+    @Test
+    fun `IOException on theme pack read falls back to CLASSIC`() = runTest {
+        val repository = DataStoreThemePreferencesRepository(
+            FakePreferencesDataStore(throwIoOnRead = true)
+        )
+        assertThat(repository.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
     }
 }

@@ -18,7 +18,12 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.currentState
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.Result
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.domain.ThemePreferencesRepository
+import com.lihan.kardo.core.domain.WidgetAppearancePreferencesRepository
+import com.lihan.kardo.core.domain.WidgetBrandPillConfig
 import com.lihan.kardo.feature.barcode.domain.BarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.BarcodeRepository
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
@@ -40,9 +45,19 @@ class KardoWidget : GlanceAppWidget() {
         val koin = GlobalContext.getOrNull()
         val repository = koin?.getOrNull<BarcodeRepository>()
         val encoder = koin?.getOrNull<BarcodeMatrixEncoder>()
+        val themePreferencesRepository = koin?.getOrNull<ThemePreferencesRepository>()
+        val appearancePreferencesRepository = koin?.getOrNull<WidgetAppearancePreferencesRepository>()
 
         val itemsFlow = repository?.observeSelectedBarcodes() ?: flowOf(emptyList())
         val initialItems = runCatching { itemsFlow.first() }.getOrDefault(emptyList())
+        val themeModeFlow = themePreferencesRepository?.observeThemeMode() ?: flowOf(ThemeMode.SYSTEM)
+        val initialThemeMode = runCatching { themeModeFlow.first() }.getOrDefault(ThemeMode.SYSTEM)
+        val themePackFlow = themePreferencesRepository?.observeThemePack() ?: flowOf(AppThemePack.CLASSIC)
+        val initialThemePack = runCatching { themePackFlow.first() }.getOrDefault(AppThemePack.CLASSIC)
+        val brandPillConfigFlow = appearancePreferencesRepository?.observeBrandPillConfig()
+            ?: flowOf(WidgetBrandPillConfig())
+        val initialBrandPillConfig = runCatching { brandPillConfigFlow.first() }
+            .getOrDefault(WidgetBrandPillConfig())
 
         // Session-level cache hoisted outside provideContent so SizeMode.Exact
         // orientation passes share a single RGB_565 barcode Bitmap without re-encoding.
@@ -57,6 +72,9 @@ class KardoWidget : GlanceAppWidget() {
             val size = LocalSize.current
 
             val items by itemsFlow.collectAsState(initial = initialItems)
+            val themeMode by themeModeFlow.collectAsState(initial = initialThemeMode)
+            val themePack by themePackFlow.collectAsState(initial = initialThemePack)
+            val brandPillConfig by brandPillConfigFlow.collectAsState(initial = initialBrandPillConfig)
             val layoutConfig = WidgetLayoutConfig.fromSize(
                 widthDp = size.width.value,
                 heightDp = size.height.value,
@@ -88,7 +106,10 @@ class KardoWidget : GlanceAppWidget() {
                 resolved = resolved,
                 layoutConfig = layoutConfig,
                 barcodeBitmap = renderedBarcode?.bitmap,
-                barcodeModuleCount = renderedBarcode?.moduleCount ?: 0
+                barcodeModuleCount = renderedBarcode?.moduleCount ?: 0,
+                themeMode = themeMode,
+                themePack = themePack,
+                brandPillConfig = brandPillConfig
             )
         }
     }

@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -48,6 +49,10 @@ import com.lihan.kardo.core.designsystem.R as DesignSystemR
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoPalette
+import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
+import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.domain.WidgetBrandPillConfig
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
@@ -58,8 +63,12 @@ internal fun KardoWidgetContent(
     resolved: WidgetResolvedState,
     layoutConfig: WidgetLayoutConfig,
     barcodeBitmap: Bitmap?,
-    barcodeModuleCount: Int = 0
+    barcodeModuleCount: Int = 0,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themePack: AppThemePack = AppThemePack.CLASSIC,
+    brandPillConfig: WidgetBrandPillConfig = WidgetBrandPillConfig()
 ) {
+    val theme = WidgetThemeTokens.resolve(themeMode = themeMode, themePack = themePack)
     val listDeepLinkAction = createListDeepLinkAction(context)
     val barcodeDeepLinkAction = resolved.activeItem?.let { item ->
         createBarcodeDeepLinkAction(context, item.id)
@@ -70,12 +79,65 @@ internal fun KardoWidgetContent(
             modifier = GlanceModifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            Column(
+            Box(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .background(ImageProvider(R.drawable.bg_kardo_widget_container))
-                    .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 11.dp)
+                    .background(theme.containerBorder)
+                    .cornerRadius(theme.containerRadius)
+                    .padding(theme.containerBorderWidth)
+            ) {
+                Column(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .wrapContentHeight()
+                        .background(theme.containerSurface)
+                        .cornerRadius(theme.innerContainerRadius)
+                        .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 11.dp)
+                ) {
+                    BarcodeSection(
+                        context = context,
+                        activeItem = resolved.activeItem,
+                        barcodeBitmap = barcodeBitmap,
+                        barcodeModuleCount = barcodeModuleCount,
+                        barcodeAvailableWidthDp = layoutConfig.barcodeAvailableWidthDp,
+                        barcodeHeightDp = layoutConfig.barcodeHeightDp,
+                        showBarcodeText = true,
+                        brandPillConfig = brandPillConfig,
+                        theme = theme,
+                        onBarcodeClick = barcodeDeepLinkAction,
+                        onEmptyClick = listDeepLinkAction,
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .wrapContentHeight()
+                    )
+
+                    Spacer(modifier = GlanceModifier.height(8.dp))
+
+                    BottomSlotStrip(
+                        context = context,
+                        resolved = resolved,
+                        layoutConfig = layoutConfig,
+                        theme = theme,
+                        onEditListClick = listDeepLinkAction
+                    )
+                }
+            }
+        }
+    } else {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(theme.containerBorder)
+                .cornerRadius(theme.containerRadius)
+                .padding(theme.containerBorderWidth)
+        ) {
+            Column(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .background(theme.containerSurface)
+                    .cornerRadius(theme.innerContainerRadius)
+                    .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 8.dp)
             ) {
                 BarcodeSection(
                     context = context,
@@ -84,54 +146,26 @@ internal fun KardoWidgetContent(
                     barcodeModuleCount = barcodeModuleCount,
                     barcodeAvailableWidthDp = layoutConfig.barcodeAvailableWidthDp,
                     barcodeHeightDp = layoutConfig.barcodeHeightDp,
-                    showBarcodeText = true,
+                    showBarcodeText = false,
+                    brandPillConfig = brandPillConfig,
+                    theme = theme,
                     onBarcodeClick = barcodeDeepLinkAction,
                     onEmptyClick = listDeepLinkAction,
                     modifier = GlanceModifier
                         .fillMaxWidth()
-                        .wrapContentHeight()
+                        .defaultWeight()
                 )
 
-                Spacer(modifier = GlanceModifier.height(8.dp))
+                Spacer(modifier = GlanceModifier.height(6.dp))
 
                 BottomSlotStrip(
                     context = context,
                     resolved = resolved,
                     layoutConfig = layoutConfig,
+                    theme = theme,
                     onEditListClick = listDeepLinkAction
                 )
             }
-        }
-    } else {
-        Column(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(ImageProvider(R.drawable.bg_kardo_widget_container))
-                .padding(start = 10.dp, top = 10.dp, end = 12.dp, bottom = 8.dp)
-        ) {
-            BarcodeSection(
-                context = context,
-                activeItem = resolved.activeItem,
-                barcodeBitmap = barcodeBitmap,
-                barcodeModuleCount = barcodeModuleCount,
-                barcodeAvailableWidthDp = layoutConfig.barcodeAvailableWidthDp,
-                barcodeHeightDp = layoutConfig.barcodeHeightDp,
-                showBarcodeText = false,
-                onBarcodeClick = barcodeDeepLinkAction,
-                onEmptyClick = listDeepLinkAction,
-                modifier = GlanceModifier
-                    .fillMaxWidth()
-                    .defaultWeight()
-            )
-
-            Spacer(modifier = GlanceModifier.height(6.dp))
-
-            BottomSlotStrip(
-                context = context,
-                resolved = resolved,
-                layoutConfig = layoutConfig,
-                onEditListClick = listDeepLinkAction
-            )
         }
     }
 }
@@ -145,22 +179,33 @@ private fun BarcodeSection(
     barcodeAvailableWidthDp: Float,
     barcodeHeightDp: Int,
     showBarcodeText: Boolean,
+    brandPillConfig: WidgetBrandPillConfig = WidgetBrandPillConfig(),
+    theme: WidgetThemeTokens,
     onBarcodeClick: Action?,
     onEmptyClick: Action?,
     modifier: GlanceModifier = GlanceModifier
 ) {
     val clickAction = if (activeItem != null) onBarcodeClick else onEmptyClick
-    val boxModifier = modifier
-        .background(ImageProvider(R.drawable.bg_kardo_widget_barcode_box))
+    val outerModifier = modifier
+        .background(SingleColorProvider(KardoPalette.Zinc900))
+        .cornerRadius(theme.barcodeBoxRadius)
+        .padding(theme.containerBorderWidth)
+        .let { base ->
+            if (clickAction != null) base.clickable(clickAction) else base
+        }
+    val innerBaseModifier = (if (showBarcodeText) {
+        GlanceModifier.fillMaxWidth().wrapContentHeight()
+    } else {
+        GlanceModifier.fillMaxSize()
+    })
+        .background(SingleColorProvider(KardoPalette.White))
+        .cornerRadius(theme.innerBarcodeBoxRadius)
         .let { base ->
             if (showBarcodeText) {
                 base.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp)
             } else {
                 base.padding(horizontal = 16.dp, vertical = 6.dp)
             }
-        }
-        .let { base ->
-            if (clickAction != null) base.clickable(clickAction) else base
         }
     val barcodeDisplayWidthDp = WidgetBitmapUtils.calculateBarcodeDisplayWidthDp(
         availableWidthDp = barcodeAvailableWidthDp,
@@ -169,117 +214,143 @@ private fun BarcodeSection(
 
     if (activeItem != null) {
         if (showBarcodeText) {
-            Column(
-                modifier = boxModifier,
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                KardoBrandPill(
-                    brandName = context.getString(R.string.kardo_widget_brand_name)
-                )
-                Spacer(modifier = GlanceModifier.height(8.dp))
-                if (barcodeBitmap != null) {
-                    Image(
-                        provider = ImageProvider(barcodeBitmap),
-                        contentDescription = context.getString(
-                            R.string.kardo_widget_barcode_content_description,
-                            activeItem.title
-                        ),
-                        contentScale = ContentScale.FillBounds,
-                        modifier = GlanceModifier
-                            .width(barcodeDisplayWidthDp.dp)
-                            .height(barcodeHeightDp.dp)
-                    )
-                } else {
-                    Spacer(modifier = GlanceModifier.height(barcodeHeightDp.dp))
-                }
-
-                Spacer(modifier = GlanceModifier.height(4.dp))
-
-                Row(
-                    modifier = GlanceModifier.width(barcodeDisplayWidthDp.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Box(modifier = outerModifier) {
+                Column(
+                    modifier = innerBaseModifier,
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = activeItem.title,
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = SingleColorProvider(KardoPalette.Zinc900),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        modifier = GlanceModifier.defaultWeight()
-                    )
-                    Spacer(modifier = GlanceModifier.width(8.dp))
-                    Text(
-                        text = activeItem.code,
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = SingleColorProvider(KardoPalette.Zinc900),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                    if (brandPillConfig.showBrandPill) {
+                        KardoBrandPill(
+                            brandName = brandPillConfig.resolvedText(
+                                context.getString(R.string.kardo_widget_brand_name)
+                            ),
+                            brandPillBg = theme.brandPillBg,
+                            fontFamily = theme.titleFontFamily
                         )
-                    )
+                        Spacer(modifier = GlanceModifier.height(8.dp))
+                    }
+                    if (barcodeBitmap != null) {
+                        Image(
+                            provider = ImageProvider(barcodeBitmap),
+                            contentDescription = context.getString(
+                                R.string.kardo_widget_barcode_content_description,
+                                activeItem.title
+                            ),
+                            contentScale = ContentScale.FillBounds,
+                            modifier = GlanceModifier
+                                .width(barcodeDisplayWidthDp.dp)
+                                .height(barcodeHeightDp.dp)
+                        )
+                    } else {
+                        Spacer(modifier = GlanceModifier.height(barcodeHeightDp.dp))
+                    }
+
+                    Spacer(modifier = GlanceModifier.height(4.dp))
+
+                    Row(
+                        modifier = GlanceModifier.width(barcodeDisplayWidthDp.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = activeItem.title,
+                            maxLines = 1,
+                            style = TextStyle(
+                                color = SingleColorProvider(KardoPalette.Zinc900),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = theme.titleFontFamily
+                            ),
+                            modifier = GlanceModifier.defaultWeight()
+                        )
+                        Spacer(modifier = GlanceModifier.width(8.dp))
+                        Text(
+                            text = activeItem.code,
+                            maxLines = 1,
+                            style = TextStyle(
+                                color = SingleColorProvider(KardoPalette.Zinc900),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = theme.codeFontFamily
+                            )
+                        )
+                    }
                 }
             }
         } else {
-            Box(
-                modifier = boxModifier,
-                contentAlignment = Alignment.Center
-            ) {
-                if (barcodeBitmap != null) {
-                    Image(
-                        provider = ImageProvider(barcodeBitmap),
-                        contentDescription = context.getString(
-                            R.string.kardo_widget_barcode_content_description,
-                            activeItem.title
-                        ),
-                        contentScale = ContentScale.FillBounds,
-                        modifier = GlanceModifier
-                            .width(barcodeDisplayWidthDp.dp)
-                            .fillMaxHeight()
-                    )
+            Box(modifier = outerModifier) {
+                Box(
+                    modifier = innerBaseModifier,
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (barcodeBitmap != null) {
+                        Image(
+                            provider = ImageProvider(barcodeBitmap),
+                            contentDescription = context.getString(
+                                R.string.kardo_widget_barcode_content_description,
+                                activeItem.title
+                            ),
+                            contentScale = ContentScale.FillBounds,
+                            modifier = GlanceModifier
+                                .width(barcodeDisplayWidthDp.dp)
+                                .fillMaxHeight()
+                        )
+                    }
                 }
             }
         }
     } else {
-        Box(
-            modifier = if (showBarcodeText) boxModifier.height(84.dp) else boxModifier,
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = context.getString(R.string.kardo_widget_empty_hint),
-                style = TextStyle(
-                    color = SingleColorProvider(KardoPalette.Zinc900),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+        Box(modifier = outerModifier) {
+            Box(
+                modifier = if (showBarcodeText) innerBaseModifier.height(84.dp) else innerBaseModifier,
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = context.getString(R.string.kardo_widget_empty_hint),
+                    style = TextStyle(
+                        color = SingleColorProvider(KardoPalette.Zinc900),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = theme.titleFontFamily,
+                        textAlign = TextAlign.Center
+                    )
                 )
-            )
+            }
         }
     }
 }
 
 @Composable
 private fun KardoBrandPill(
-    brandName: String
+    brandName: String,
+    brandPillBg: SingleColorProvider,
+    fontFamily: FontFamily
 ) {
     Box(
         modifier = GlanceModifier
-            .background(ImageProvider(R.drawable.bg_kardo_widget_brand_pill))
-            .padding(horizontal = 10.dp, vertical = 2.dp),
+            .background(SingleColorProvider(KardoPalette.Zinc900))
+            .cornerRadius(999.dp)
+            .padding(1.5.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = brandName,
-            maxLines = 1,
-            style = TextStyle(
-                color = SingleColorProvider(KardoPalette.Zinc900),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
+        Box(
+            modifier = GlanceModifier
+                .background(brandPillBg)
+                .cornerRadius(999.dp)
+                .padding(horizontal = 10.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = brandName,
+                maxLines = 1,
+                style = TextStyle(
+                    color = SingleColorProvider(KardoPalette.Zinc900),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = fontFamily
+                )
             )
-        )
+        }
     }
 }
 
@@ -288,6 +359,7 @@ private fun BottomSlotStrip(
     context: Context,
     resolved: WidgetResolvedState,
     layoutConfig: WidgetLayoutConfig,
+    theme: WidgetThemeTokens,
     onEditListClick: Action
 ) {
     val slotSize = layoutConfig.slotSizeDp.dp
@@ -296,8 +368,8 @@ private fun BottomSlotStrip(
     val paginationGap = layoutConfig.paginationGapDp.dp
     val dividerGap = layoutConfig.dividerGapDp.dp
     val dividerHeight = if (layoutConfig.isCompactSlot) 20.dp else 24.dp
-    val cornerRadius = if (layoutConfig.isCompactSlot) 11.dp else 14.dp
-    val innerCornerRadius = if (layoutConfig.isCompactSlot) 9.dp else 12.dp
+    val cornerRadius = if (layoutConfig.isCompactSlot) theme.compactSlotRadius else theme.regularSlotRadius
+    val innerCornerRadius = (cornerRadius - 2.dp).coerceAtLeast(2.dp)
     val iconSize = if (layoutConfig.isCompactSlot) 18.dp else 20.dp
 
     Row(
@@ -313,6 +385,7 @@ private fun BottomSlotStrip(
                 cornerRadius = cornerRadius,
                 innerCornerRadius = innerCornerRadius,
                 iconSize = iconSize,
+                theme = theme,
                 onClick = actionRunCallback<SelectBarcodeAction>(
                     actionParametersOf(
                         SelectBarcodeAction.KEY_BARCODE_ID to pinnedCarrier.id
@@ -320,7 +393,11 @@ private fun BottomSlotStrip(
                 )
             )
             if (resolved.visibleItems.isNotEmpty()) {
-                ZoneDivider(gapDp = dividerGap, heightDp = dividerHeight)
+                ZoneDivider(
+                    gapDp = dividerGap,
+                    heightDp = dividerHeight,
+                    dividerColor = theme.divider
+                )
             }
         }
 
@@ -349,6 +426,7 @@ private fun BottomSlotStrip(
                         cornerRadius = cornerRadius,
                         innerCornerRadius = innerCornerRadius,
                         iconSize = iconSize,
+                        theme = theme,
                         onClick = selectAction
                     )
                 }
@@ -358,7 +436,10 @@ private fun BottomSlotStrip(
                 AddSlotButton(
                     contentDescription = context.getString(R.string.kardo_widget_add_content_description),
                     slotSize = slotSize,
+                    cornerRadius = cornerRadius,
+                    innerCornerRadius = innerCornerRadius,
                     iconSize = iconSize,
+                    theme = theme,
                     onClick = onEditListClick
                 )
             }
@@ -372,9 +453,12 @@ private fun BottomSlotStrip(
                         contentDescription = context.getString(R.string.kardo_widget_next_page_content_description),
                         widthDp = paginationWidth,
                         heightDp = slotSize,
+                        cornerRadius = cornerRadius,
+                        innerCornerRadius = innerCornerRadius,
                         currentPage = resolved.currentPage,
                         totalPages = resolved.totalPages,
                         isCompact = layoutConfig.isCompactSlot,
+                        theme = theme,
                         onClick = actionParametersOf(
                             ChangePageAction.KEY_TARGET_PAGE to nextTargetPage
                         )
@@ -387,8 +471,9 @@ private fun BottomSlotStrip(
 
 @Composable
 private fun ZoneDivider(
-    gapDp: androidx.compose.ui.unit.Dp,
-    heightDp: androidx.compose.ui.unit.Dp
+    gapDp: Dp,
+    heightDp: Dp,
+    dividerColor: SingleColorProvider
 ) {
     Box(
         modifier = GlanceModifier.padding(horizontal = gapDp),
@@ -398,12 +483,7 @@ private fun ZoneDivider(
             modifier = GlanceModifier
                 .width(1.dp)
                 .height(heightDp)
-                .background(
-                    ColorProvider(
-                        day = KardoPalette.Zinc400,
-                        night = KardoPalette.DarkTextMuted
-                    )
-                )
+                .background(dividerColor)
         ) {}
     }
 }
@@ -412,10 +492,11 @@ private fun ZoneDivider(
 private fun SlotItem(
     item: BarcodeItem,
     isSelected: Boolean,
-    slotSize: androidx.compose.ui.unit.Dp,
-    cornerRadius: androidx.compose.ui.unit.Dp,
-    innerCornerRadius: androidx.compose.ui.unit.Dp,
-    iconSize: androidx.compose.ui.unit.Dp,
+    slotSize: Dp,
+    cornerRadius: Dp,
+    innerCornerRadius: Dp,
+    iconSize: Dp,
+    theme: WidgetThemeTokens,
     onClick: Action
 ) {
     val iconRes = item.icon.toDrawableRes()
@@ -425,12 +506,7 @@ private fun SlotItem(
         Box(
             modifier = GlanceModifier
                 .size(slotSize)
-                .background(
-                    ColorProvider(
-                        day = KardoPalette.Zinc900,
-                        night = KardoPalette.DarkTextPrimary
-                    )
-                )
+                .background(theme.containerBorder)
                 .cornerRadius(cornerRadius)
                 .padding(2.dp)
                 .clickable(onClick),
@@ -455,21 +531,26 @@ private fun SlotItem(
         Box(
             modifier = GlanceModifier
                 .size(slotSize)
-                .background(ImageProvider(R.drawable.bg_kardo_widget_slot_unselected))
+                .background(theme.containerBorder)
+                .cornerRadius(cornerRadius)
+                .padding(1.5.dp)
                 .clickable(onClick),
             contentAlignment = Alignment.Center
         ) {
-            Image(
-                provider = ImageProvider(iconRes),
-                contentDescription = item.title,
-                colorFilter = ColorFilter.tint(
-                    ColorProvider(
-                        day = KardoPalette.Zinc900,
-                        night = KardoPalette.DarkTextPrimary
-                    )
-                ),
-                modifier = GlanceModifier.size(iconSize)
-            )
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .background(theme.slotSurface)
+                    .cornerRadius(innerCornerRadius),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    provider = ImageProvider(iconRes),
+                    contentDescription = item.title,
+                    colorFilter = ColorFilter.tint(theme.slotIcon),
+                    modifier = GlanceModifier.size(iconSize)
+                )
+            }
         }
     }
 }
@@ -477,75 +558,178 @@ private fun SlotItem(
 @Composable
 private fun AddSlotButton(
     contentDescription: String,
-    slotSize: androidx.compose.ui.unit.Dp,
-    iconSize: androidx.compose.ui.unit.Dp,
+    slotSize: Dp,
+    cornerRadius: Dp,
+    innerCornerRadius: Dp,
+    iconSize: Dp,
+    theme: WidgetThemeTokens,
     onClick: Action?
 ) {
     val modifier = GlanceModifier
         .size(slotSize)
-        .background(ImageProvider(R.drawable.bg_kardo_widget_slot_add))
+        .background(theme.containerBorder)
+        .cornerRadius(cornerRadius)
+        .padding(1.5.dp)
         .let { base -> if (onClick != null) base.clickable(onClick) else base }
 
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            provider = ImageProvider(DesignSystemR.drawable.ic_add),
-            contentDescription = contentDescription,
-            colorFilter = ColorFilter.tint(
-                ColorProvider(
-                    day = KardoPalette.Zinc900,
-                    night = KardoPalette.DarkTextPrimary
-                )
-            ),
-            modifier = GlanceModifier.size(iconSize)
-        )
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(theme.slotSurface)
+                .cornerRadius(innerCornerRadius),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                provider = ImageProvider(DesignSystemR.drawable.ic_add),
+                contentDescription = contentDescription,
+                colorFilter = ColorFilter.tint(theme.slotIcon),
+                modifier = GlanceModifier.size(iconSize)
+            )
+        }
     }
 }
 
 @Composable
 private fun CyclicPaginationButton(
     contentDescription: String,
-    widthDp: androidx.compose.ui.unit.Dp,
-    heightDp: androidx.compose.ui.unit.Dp,
+    widthDp: Dp,
+    heightDp: Dp,
+    cornerRadius: Dp,
+    innerCornerRadius: Dp,
     currentPage: Int,
     totalPages: Int,
     isCompact: Boolean,
+    theme: WidgetThemeTokens,
     onClick: androidx.glance.action.ActionParameters
 ) {
     Box(
         modifier = GlanceModifier
             .width(widthDp)
             .height(heightDp)
-            .background(ImageProvider(R.drawable.bg_kardo_widget_slot_unselected))
+            .background(theme.containerBorder)
+            .cornerRadius(cornerRadius)
+            .padding(1.5.dp)
             .clickable(actionRunCallback<ChangePageAction>(onClick)),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                provider = ImageProvider(R.drawable.ic_widget_chevron_right),
-                contentDescription = contentDescription,
-                colorFilter = ColorFilter.tint(
-                    ColorProvider(
-                        day = KardoPalette.Zinc900,
-                        night = KardoPalette.DarkTextPrimary
-                    )
-                ),
-                modifier = GlanceModifier.size(if (isCompact) 14.dp else 16.dp)
-            )
-            Text(
-                text = "${currentPage + 1}/$totalPages",
-                maxLines = 1,
-                style = TextStyle(
-                    color = ColorProvider(
-                        day = KardoPalette.Zinc600,
-                        night = KardoPalette.DarkTextSecondary
-                    ),
-                    fontSize = if (isCompact) 8.sp else 9.sp,
-                    fontWeight = FontWeight.Bold
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(theme.slotSurface)
+                .cornerRadius(innerCornerRadius),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_chevron_right),
+                    contentDescription = contentDescription,
+                    colorFilter = ColorFilter.tint(theme.slotIcon),
+                    modifier = GlanceModifier.size(if (isCompact) 14.dp else 16.dp)
                 )
+                Text(
+                    text = "${currentPage + 1}/$totalPages",
+                    maxLines = 1,
+                    style = TextStyle(
+                        color = theme.secondaryText,
+                        fontSize = if (isCompact) 8.sp else 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = theme.titleFontFamily
+                    )
+                )
+            }
+        }
+    }
+}
+
+private data class WidgetThemeTokens(
+    val containerSurface: SingleColorProvider,
+    val containerBorder: SingleColorProvider,
+    val slotSurface: SingleColorProvider,
+    val slotIcon: SingleColorProvider,
+    val secondaryText: SingleColorProvider,
+    val divider: SingleColorProvider,
+    val brandPillBg: SingleColorProvider,
+    val titleFontFamily: FontFamily,
+    val codeFontFamily: FontFamily,
+    val containerRadius: Dp,
+    val innerContainerRadius: Dp,
+    val barcodeBoxRadius: Dp,
+    val innerBarcodeBoxRadius: Dp,
+    val containerBorderWidth: Dp,
+    val compactSlotRadius: Dp,
+    val regularSlotRadius: Dp
+) {
+    companion object {
+        fun resolve(themeMode: ThemeMode, themePack: AppThemePack): WidgetThemeTokens {
+            val style = themePack.toThemeStyle()
+            val day = style.colorsFor(darkTheme = false)
+            val night = style.colorsFor(darkTheme = true)
+            val containerBorderWidth = 2.dp
+            val containerRadius = 22.dp
+            val barcodeBoxRadius = 16.dp
+            val compactSlotRadius = 11.dp
+            val regularSlotRadius = 14.dp
+            val titleFontFamily = when (style) {
+                KardoThemeStyle.Classic,
+                KardoThemeStyle.CyberPop,
+                KardoThemeStyle.BerrySoda -> FontFamily.SansSerif
+                KardoThemeStyle.RetroReceipt, KardoThemeStyle.PocketConsole -> FontFamily.Monospace
+                KardoThemeStyle.MatchaPaper -> FontFamily.Serif
+            }
+            val codeFontFamily = when (style) {
+                KardoThemeStyle.MatchaPaper -> FontFamily.Serif
+                KardoThemeStyle.Classic,
+                KardoThemeStyle.RetroReceipt,
+                KardoThemeStyle.PocketConsole,
+                KardoThemeStyle.CyberPop,
+                KardoThemeStyle.BerrySoda -> FontFamily.Monospace
+            }
+
+            return WidgetThemeTokens(
+                containerSurface = resolveColor(themeMode, day.surfaceCanvas, night.surfaceCanvas),
+                containerBorder = resolveColor(themeMode, day.border, night.border),
+                slotSurface = resolveColor(themeMode, day.surfaceElevated, night.surfaceElevated),
+                slotIcon = resolveColor(themeMode, day.textPrimary, night.textPrimary),
+                secondaryText = resolveColor(themeMode, day.textSecondary, night.textSecondary),
+                divider = resolveColor(themeMode, day.textMuted, night.textMuted),
+                brandPillBg = SingleColorProvider(day.accentPrimary),
+                titleFontFamily = titleFontFamily,
+                codeFontFamily = codeFontFamily,
+                containerRadius = containerRadius,
+                innerContainerRadius = (containerRadius - containerBorderWidth).coerceAtLeast(4.dp),
+                barcodeBoxRadius = barcodeBoxRadius,
+                innerBarcodeBoxRadius = (barcodeBoxRadius - containerBorderWidth).coerceAtLeast(2.dp),
+                containerBorderWidth = containerBorderWidth,
+                compactSlotRadius = compactSlotRadius,
+                regularSlotRadius = regularSlotRadius
             )
+        }
+
+        private fun resolveColor(
+            themeMode: ThemeMode,
+            day: Color,
+            night: Color
+        ): SingleColorProvider {
+            return when (themeMode) {
+                ThemeMode.SYSTEM -> ColorProvider(day = day, night = night)
+                ThemeMode.LIGHT -> SingleColorProvider(day)
+                ThemeMode.DARK -> SingleColorProvider(night)
+            }
+        }
+
+        private fun AppThemePack.toThemeStyle(): KardoThemeStyle {
+            return when (this) {
+                AppThemePack.CLASSIC -> KardoThemeStyle.Classic
+                AppThemePack.RETRO_RECEIPT -> KardoThemeStyle.RetroReceipt
+                AppThemePack.POCKET_CONSOLE -> KardoThemeStyle.PocketConsole
+                AppThemePack.MATCHA_PAPER -> KardoThemeStyle.MatchaPaper
+                AppThemePack.CYBER_POP -> KardoThemeStyle.CyberPop
+                AppThemePack.BERRY_SODA -> KardoThemeStyle.BerrySoda
+            }
         }
     }
 }

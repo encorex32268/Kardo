@@ -1,0 +1,240 @@
+package com.lihan.kardo.feature.barcode.presentation.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lihan.kardo.core.domain.AppBuildInfo
+import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.SupporterError
+import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
+import com.lihan.kardo.core.domain.SupporterRefreshOutcome
+import com.lihan.kardo.core.domain.SupporterRepository
+import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.domain.ThemePreferencesRepository
+import com.lihan.kardo.core.domain.WidgetAppearancePreferencesRepository
+import com.lihan.kardo.core.domain.WidgetBrandPillConfig
+import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.domain.WidgetSyncNotifier
+import com.lihan.kardo.feature.barcode.presentation.R
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(
+    private val themePreferencesRepository: ThemePreferencesRepository,
+    private val widgetAppearancePreferencesRepository: WidgetAppearancePreferencesRepository,
+    private val supporterRepository: SupporterRepository,
+    private val widgetSyncNotifier: WidgetSyncNotifier,
+    private val appBuildInfo: AppBuildInfo
+) : ViewModel() {
+
+    private val isSupporterSheetVisible = MutableStateFlow(false)
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events = _events.receiveAsFlow()
+
+    init {
+        viewModelScope.launch {
+            val outcome = supporterRepository.refreshEntitlement(isUserInitiated = false)
+            if (outcome is SupporterRefreshOutcome.NotOwned && outcome.downgraded) {
+                widgetSyncNotifier.notifyWidgetDataChanged()
+            }
+        }
+    }
+
+    val state = combine(
+        themePreferencesRepository.observeThemeMode(),
+        themePreferencesRepository.observeThemePack(),
+        widgetAppearancePreferencesRepository.observeBrandPillConfig(),
+        supporterRepository.observeEntitlement(),
+        isSupporterSheetVisible
+    ) { themeMode, themePack, pillConfig, entitlement, sheetVisible ->
+        SettingsState(
+            themeMode = themeMode,
+            themePack = themePack,
+            showBrandPill = pillConfig.showBrandPill,
+            brandPillText = pillConfig.customText,
+            isSupporter = entitlement.isSupporter,
+            localizedPrice = entitlement.localizedPrice,
+            purchaseState = entitlement.purchaseState,
+            supporterError = entitlement.error,
+            isDebugOverrideEnabled = entitlement.isDebugOverrideEnabled,
+            isSupporterSheetVisible = sheetVisible && !entitlement.isSupporter,
+            appVersionName = appBuildInfo.versionName,
+            isDebugBuild = appBuildInfo.isDebug
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SettingsState(
+            appVersionName = appBuildInfo.versionName,
+            isDebugBuild = appBuildInfo.isDebug
+        )
+    )
+
+    fun onAction(action: SettingsAction) {
+        when (action) {
+            SettingsAction.OnBackClick -> {
+                viewModelScope.launch {
+                    _events.send(SettingsEvent.NavigateBack)
+                }
+            }
+
+            is SettingsAction.OnToggleTheme -> {
+                val nextMode = if (action.currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
+                viewModelScope.launch {
+                    themePreferencesRepository.setThemeMode(nextMode)
+                    widgetSyncNotifier.notifyWidgetDataChanged()
+                }
+            }
+
+            is SettingsAction.OnSelectThemeMode -> {
+                viewModelScope.launch {
+                    themePreferencesRepository.setThemeMode(action.mode)
+                    widgetSyncNotifier.notifyWidgetDataChanged()
+                }
+            }
+
+            is SettingsAction.OnSelectThemePack -> {
+                val current = state.value
+                if (action.pack != AppThemePack.CLASSIC && !current.isSupporter) {
+                    isSupporterSheetVisible.value = true
+                    return
+                }
+                viewModelScope.launch {
+                    themePreferencesRepository.setThemePack(action.pack)
+                    widgetSyncNotifier.notifyWidgetDataChanged()
+                }
+            }
+
+            is SettingsAction.OnToggleShowBrandPill -> {
+                if (!state.value.isSupporter) {
+                    isSupporterSheetVisible.value = true
+                    return
+                }
+                viewModelScope.launch {
+                    widgetAppearancePreferencesRepository.setShowBrandPill(action.show)
+                    widgetSyncNotifier.notifyWidgetDataChanged()
+                }
+            }
+
+            is SettingsAction.OnBrandPillTextChange -> {
+                if (!state.value.isSupporter) {
+                    isSupporterSheetVisible.value = true
+                    return
+                }
+                val sanitized = WidgetBrandPillConfig.sanitize(action.text)
+                viewModelScope.launch {
+                    widgetAppearancePreferencesRepository.setBrandPillText(sanitized)
+                    widgetSyncNotifier.notifyWidgetDataChanged()
+                }
+            }
+
+            SettingsAction.OnOpenSupporterSheet -> {
+                isSupporterSheetVisible.value = true
+            }
+
+            SettingsAction.OnDismissSupporterSheet -> {
+                isSupporterSheetVisible.value = false
+                supporterRepository.clearError()
+            }
+
+            SettingsAction.OnPurchaseSupporterClick -> {
+                viewModelScope.launch {
+                    _events.send(SettingsEvent.LaunchSupporterPurchase)
+                }
+            }
+
+            SettingsAction.OnRestorePurchaseClick -> {
+                viewModelScope.launch {
+                    val outcome = supporterRepository.refreshEntitlement(isUserInitiated = true)
+                    val message = when (outcome) {
+                        SupporterRefreshOutcome.Owned -> {
+                            isSupporterSheetVisible.value = false
+                            UiText.StringResource(R.string.supporter_message_restored)
+                        }
+
+                        SupporterRefreshOutcome.Pending -> {
+                            UiText.StringResource(R.string.supporter_message_pending)
+                        }
+
+                        is SupporterRefreshOutcome.NotOwned -> {
+                            if (outcome.downgraded) {
+                                widgetSyncNotifier.notifyWidgetDataChanged()
+                                UiText.StringResource(R.string.supporter_message_downgraded)
+                            } else {
+                                UiText.StringResource(R.string.supporter_message_not_found)
+                            }
+                        }
+
+                        is SupporterRefreshOutcome.Error -> {
+                            outcome.error.toUiText()
+                        }
+                    }
+                    _events.send(SettingsEvent.ShowMessage(message))
+                }
+            }
+
+            is SettingsAction.OnToggleDebugSupporter -> {
+                if (!appBuildInfo.isDebug) return
+                viewModelScope.launch {
+                    supporterRepository.setDebugSupporterOverride(action.enabled)
+                    if (!action.enabled) {
+                        supporterRepository.refreshEntitlement(isUserInitiated = false)
+                        widgetSyncNotifier.notifyWidgetDataChanged()
+                    }
+                }
+            }
+
+            SettingsAction.OnDismissError -> {
+                supporterRepository.clearError()
+            }
+        }
+    }
+
+    fun onPurchaseLaunchResult(result: SupporterPurchaseLaunchResult) {
+        when (result) {
+            SupporterPurchaseLaunchResult.Launched -> Unit
+            SupporterPurchaseLaunchResult.AlreadyOwned -> {
+                viewModelScope.launch {
+                    _events.send(
+                        SettingsEvent.ShowMessage(UiText.StringResource(R.string.supporter_message_restored))
+                    )
+                }
+            }
+
+            SupporterPurchaseLaunchResult.Unavailable -> {
+                viewModelScope.launch {
+                    _events.send(
+                        SettingsEvent.ShowMessage(UiText.StringResource(R.string.supporter_message_billing_unavailable))
+                    )
+                }
+            }
+
+            SupporterPurchaseLaunchResult.Error -> {
+                viewModelScope.launch {
+                    _events.send(
+                        SettingsEvent.ShowMessage(UiText.StringResource(R.string.supporter_message_purchase_failed))
+                    )
+                }
+            }
+        }
+    }
+}
+
+fun SupporterError.toUiText(): UiText {
+    return when (this) {
+        SupporterError.BILLING_UNAVAILABLE ->
+            UiText.StringResource(R.string.supporter_message_billing_unavailable)
+        SupporterError.PURCHASE_CANCELLED ->
+            UiText.StringResource(R.string.supporter_message_purchase_cancelled)
+        SupporterError.PURCHASE_FAILED ->
+            UiText.StringResource(R.string.supporter_message_purchase_failed)
+        SupporterError.ACKNOWLEDGE_FAILED ->
+            UiText.StringResource(R.string.supporter_message_acknowledge_failed)
+        SupporterError.NO_PURCHASE_FOUND ->
+            UiText.StringResource(R.string.supporter_message_not_found)
+    }
+}

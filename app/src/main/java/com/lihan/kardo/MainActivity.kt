@@ -17,32 +17,49 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
+import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
+import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.SupporterRefreshOutcome
+import com.lihan.kardo.core.domain.SupporterRepository
 import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.core.domain.ThemePreferencesRepository
+import com.lihan.kardo.feature.barcode.domain.WidgetSyncNotifier
 import com.lihan.kardo.feature.barcode.presentation.navigation.BarcodeGraphRoute
 import com.lihan.kardo.feature.barcode.presentation.navigation.BarcodePreviewRoute
 import com.lihan.kardo.feature.barcode.presentation.navigation.KardoDeepLink
 import com.lihan.kardo.feature.barcode.presentation.navigation.KardoHomeRoute
 import com.lihan.kardo.feature.barcode.presentation.navigation.KardoListRoute
 import com.lihan.kardo.feature.barcode.presentation.navigation.barcodeGraph
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
     private val themePreferencesRepository: ThemePreferencesRepository by inject()
+    private val supporterRepository: SupporterRepository by inject()
+    private val widgetSyncNotifier: WidgetSyncNotifier by inject()
     private var pendingDeepLink by mutableStateOf<KardoDeepLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         pendingDeepLink = KardoDeepLink.parse(intent?.dataString)
+        lifecycleScope.launch {
+            val outcome = supporterRepository.refreshEntitlement(isUserInitiated = false)
+            if (outcome is SupporterRefreshOutcome.NotOwned && outcome.downgraded) {
+                widgetSyncNotifier.notifyWidgetDataChanged()
+            }
+        }
         enableEdgeToEdge()
         setContent {
             val themeMode by themePreferencesRepository.observeThemeMode()
                 .collectAsState(initial = ThemeMode.SYSTEM)
+            val themePack by themePreferencesRepository.observeThemePack()
+                .collectAsState(initial = AppThemePack.CLASSIC)
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -66,7 +83,10 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            KardoTheme(darkTheme = darkTheme) {
+            KardoTheme(
+                darkTheme = darkTheme,
+                style = themePack.toKardoThemeStyle()
+            ) {
                 val navController = rememberNavController()
 
                 LaunchedEffect(pendingDeepLink) {
@@ -108,5 +128,16 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingDeepLink = KardoDeepLink.parse(intent.dataString)
+    }
+}
+
+private fun AppThemePack.toKardoThemeStyle(): KardoThemeStyle {
+    return when (this) {
+        AppThemePack.CLASSIC -> KardoThemeStyle.Classic
+        AppThemePack.RETRO_RECEIPT -> KardoThemeStyle.RetroReceipt
+        AppThemePack.POCKET_CONSOLE -> KardoThemeStyle.PocketConsole
+        AppThemePack.MATCHA_PAPER -> KardoThemeStyle.MatchaPaper
+        AppThemePack.CYBER_POP -> KardoThemeStyle.CyberPop
+        AppThemePack.BERRY_SODA -> KardoThemeStyle.BerrySoda
     }
 }
