@@ -11,6 +11,7 @@
     <!-- List -->
     <string name="kardo_list_title">條碼清單</string>
     <string name="kardo_list_selected_count">已選 %1$d 張</string>
+    <string name="kardo_list_selected_count_with_limit">已選 %1$d/%2$d</string>
     <string name="kardo_list_empty_title">還沒有任何條碼</string>
     <string name="kardo_list_empty_subtitle">點擊右下角「+」新增你的第一個發票載具或會員條碼。</string>
     <string name="cd_add_barcode">新增條碼</string>

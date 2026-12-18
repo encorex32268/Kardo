@@ -3,6 +3,7 @@ package com.lihan.kardo.feature.barcode.presentation.list
 import androidx.compose.runtime.Immutable
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
+import com.lihan.kardo.core.domain.SubscriptionPlan
 
 @Immutable
 data class KardoListItemUi(
@@ -17,10 +18,14 @@ data class KardoListItemUi(
 @Immutable
 data class KardoListState(
     val items: List<KardoListItemUi> = emptyList(),
+    val maxSelectedCount: Int? = SubscriptionPlan.FREE.maxSelectedBarcodes,
     val isLoading: Boolean = true
 ) {
     val selectedCount: Int
         get() = items.count { it.isSelectedForWidget }
+
+    val isSelectionLimitReached: Boolean
+        get() = maxSelectedCount != null && selectedCount >= maxSelectedCount
 }
 
 sealed interface KardoListAction {
