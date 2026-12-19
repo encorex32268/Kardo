@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Kardo Screenshot 2 — High-Brightness Scan</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .glow-ring {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 820px;
+    height: 820px;
+    border-radius: 999px;
+    background: radial-gradient(circle, rgba(255, 212, 59, 0.22) 0%, rgba(255, 212, 59, 0.06) 45%, rgba(20, 19, 22, 0) 72%);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .deco-bar-tl {
+    top: 108px;
+    left: -32px;
+    width: 96px;
+    height: 96px;
+    border-radius: 26px;
+    background: var(--sky);
+    border: 4px solid var(--dark-text);
+    transform: rotate(-18deg);
+  }
+
+  .deco-dot-tr {
+    top: 248px;
+    right: 68px;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: var(--yellow);
+    border: 3px solid var(--dark-text);
+  }
+
+  .deco-block-bl {
+    bottom: 132px;
+    left: 58px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--lilac);
+    border: 3.5px solid var(--dark-text);
+    transform: rotate(22deg);
+  }
+
+  .scan-phone {
+    position: absolute;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 660px;
+    height: 1180px;
+    z-index: 10;
+  }
+
+  .scan-app-bar {
+    padding: 20px 34px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .back-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+    background: #27252E;
+    border: 3.5px solid var(--dark-text);
+    box-shadow: 4px 4px 0 #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--dark-text);
+  }
+
+  .scan-body {
+    flex: 1;
+    padding: 40px 40px 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 34px;
+  }
+
+  .scan-card-halo {
+    width: 100%;
+    border-radius: 36px;
+    padding: 12px;
+    background: rgba(255, 212, 59, 0.16);
+    border: 2.5px dashed rgba(255, 212, 59, 0.65);
+  }
+
+  .scan-white-card {
+    width: 100%;
+    background: var(--white);
+    border: 5px solid var(--ink);
+    border-radius: 28px;
+    box-shadow: 0 0 0 3px var(--dark-text), 10px 10px 0 #000000;
+    padding: 58px 34px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .scan-white-card .barcode-svg {
+    width: 480px;
+    height: 210px;
+  }
+
+  .scan-white-card .scan-meta {
+    width: 100%;
+    margin-top: 34px;
+    padding-top: 22px;
+    border-top: 3px dashed rgba(24, 24, 27, 0.16);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .scan-meta .name {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .scan-meta .code {
+    font-family: 'Space Mono', monospace;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--ink);
+  }
+
+  .scan-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 24px;
+    border-radius: 999px;
+    background: #27252E;
+    border: 2.5px solid rgba(250, 247, 240, 0.35);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--dark-text);
+  }
+
+  /* Floating Brightness Card (top-right) */
+  .brightness-card {
+    position: absolute;
+    top: 170px;
+    right: 54px;
+    width: 340px;
+    background: var(--yellow);
+    border: 4.5px solid var(--ink);
+    box-shadow: 0 0 0 3px var(--dark-text), 10px 10px 0 #000000;
+    border-radius: 26px;
+    padding: 22px 26px;
+    transform: rotate(3.5deg);
+    z-index: 25;
+  }
+
+  .b-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .b-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .b-max {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--yellow);
+  }
+
+  .b-track {
+    margin-top: 16px;
+    width: 100%;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--white);
+    border: 3.5px solid var(--ink);
+    overflow: hidden;
+    padding: 2px;
+  }
+
+  .b-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ink);
+  }
+
+  .b-sub {
+    margin-top: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Bottom-left restore pill */
+  .restore-pill {
+    bottom: 248px;
+    left: 56px;
+    background: var(--mint);
+    transform: rotate(-2.5deg);
+    box-shadow: 0 0 0 3px var(--dark-text), 10px 10px 0 #000000;
+  }
+
+  /* Bottom-right white-locked pill */
+  .contrast-pill {
+    bottom: 146px;
+    right: 60px;
+    background: var(--paper);
+    transform: rotate(2deg);
+    box-shadow: 0 0 0 3px var(--dark-text), 10px 10px 0 #000000;
+  }
+</style>
+</head>
+<body>
+  <div class="slide slide--dark">
+    <div class="glow-ring"></div>
+    <div class="deco deco-bar-tl"></div>
+    <div class="deco deco-dot-tr"></div>
+    <div class="deco deco-block-bl"></div>
+
+    <div class="header">
+      <div class="eyebrow" style="background: var(--yellow); color: var(--ink);">HIGH-BRIGHTNESS SCAN</div>
+      <h1 class="headline">
+        自動提亮螢幕<br>
+        昏暗環境一樣好掃
+      </h1>
+      <p class="subtitle">純白高對比條碼框，離開自動還原亮度</p>
+    </div>
+
+    <div class="stage">
+      <!-- Dark Mode Phone Frame showing BarcodePreviewScreen -->
+      <div class="phone phone--dark scan-phone">
+        <div class="phone-notch"></div>
+        <div class="phone-status">
+          <span>10:37</span>
+          <div class="status-icons">
+            <svg width="20" height="16" viewBox="0 0 24 18" fill="currentColor"><rect x="1" y="11" width="4" height="6" rx="1"/><rect x="7" y="8" width="4" height="9" rx="1"/><rect x="13" y="4" width="4" height="13" rx="1"/><rect x="19" y="1" width="4" height="16" rx="1"/></svg>
+            <svg width="26" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="22" height="10" rx="2"/><rect x="3.5" y="4.5" width="15" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M25 5v4" stroke-width="2.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="scan-app-bar">
+          <div class="back-btn">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </div>
+        </div>
+
+        <div class="scan-body">
+          <div class="scan-card-halo">
+            <div class="scan-white-card">
+              <svg class="barcode-svg" viewBox="0 0 310 70" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+                <rect x="4" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="11" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="20" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="27" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="33" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="44" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="52" y="0" width="5" height="70" fill="#18181B"/>
+                <rect x="60" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="67" y="0" width="8" height="70" fill="#18181B"/>
+                <rect x="78" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="84" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="92" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="102" y="0" width="4" height="70" fill="#18181B"/>
+                <rect x="109" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="120" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="126" y="0" width="5" height="70" fill="#18181B"/>
+                <rect x="135" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="142" y="0" width="8" height="70" fill="#18181B"/>
+                <rect x="154" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="160" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="170" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="176" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="187" y="0" width="4" height="70" fill="#18181B"/>
+                <rect x="195" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="202" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="212" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="218" y="0" width="8" height="70" fill="#18181B"/>
+                <rect x="230" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="237" y="0" width="5" height="70" fill="#18181B"/>
+                <rect x="245" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="252" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="263" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="270" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="280" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="287" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="298" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="303" y="0" width="3" height="70" fill="#18181B"/>
+              </svg>
+              <div class="scan-meta">
+                <span class="name">手機條碼</span>
+                <span class="code">/AB12C34</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="scan-hint">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFD43B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            掃描預覽模式已開啟
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Brightness Card -->
+      <div class="brightness-card">
+        <div class="b-header">
+          <div class="b-title">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            螢幕亮度
+          </div>
+          <span class="b-max">MAX</span>
+        </div>
+        <div class="b-track">
+          <div class="b-fill"></div>
+        </div>
+        <div class="b-sub">
+          <span>AUTO BOOST</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <!-- Floating Bottom Pills -->
+      <div class="callout callout--pill restore-pill">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        離開頁面自動還原亮度
+      </div>
+
+      <div class="callout callout--pill contrast-pill">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="M12 3v18"/></svg>
+        深色模式維持純白底條碼
+      </div>
+    </div>
+
+    <div class="slide-footer">KARDO · 02 / 05</div>
+  </div>
+</body>
+</html>

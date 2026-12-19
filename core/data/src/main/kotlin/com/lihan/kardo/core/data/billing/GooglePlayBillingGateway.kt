@@ -182,7 +182,7 @@ internal class GooglePlayBillingGateway(
             else -> BillingPurchaseState.UNSPECIFIED
         }
         return BillingPurchaseRecord(
-            productIds = products,
+            productIds = productsList.map { it.productId },
             purchaseToken = purchaseToken,
             state = mappedState,
             isAcknowledged = isAcknowledged

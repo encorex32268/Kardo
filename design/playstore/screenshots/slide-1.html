@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Kardo Screenshot 1 — Desktop Widget</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .accent-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 760px;
+    background: var(--yellow);
+    border-top: 5px solid var(--ink);
+    z-index: 1;
+  }
+
+  .deco-square-tr {
+    top: 70px;
+    right: -36px;
+    width: 118px;
+    height: 118px;
+    border-radius: 28px;
+    background: var(--mint);
+    border: 4px solid var(--ink);
+    transform: rotate(18deg);
+  }
+
+  .deco-dot-tl {
+    top: 196px;
+    left: 64px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--coral);
+    border: 3.5px solid var(--ink);
+  }
+
+  .deco-star-br {
+    bottom: 132px;
+    right: 68px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--sky);
+    border: 3.5px solid var(--ink);
+    transform: rotate(-16deg);
+    z-index: 6;
+  }
+
+  /* Phone representing Android Home Screen */
+  .home-phone {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    width: 650px;
+    height: 1260px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: #EDE5CE;
+    z-index: 4;
+  }
+
+  .home-bg-content {
+    padding: 34px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    opacity: 0.92;
+  }
+
+  .clock-widget {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0 0;
+  }
+
+  .clock-time {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 92px;
+    line-height: 1;
+    color: var(--ink);
+    letter-spacing: -3px;
+  }
+
+  .clock-date {
+    margin-top: 8px;
+    font-size: 23px;
+    font-weight: 700;
+    color: rgba(24, 24, 27, 0.55);
+    letter-spacing: 1px;
+  }
+
+  /* Space reserved where widget sits conceptually */
+  .widget-ghost-slot {
+    height: 360px;
+    border: 3.5px dashed rgba(24, 24, 27, 0.22);
+    border-radius: 34px;
+    background: rgba(255, 253, 247, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-grid {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px 24px;
+  }
+
+  .app-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-tile-box {
+    width: 96px;
+    height: 96px;
+    border-radius: 26px;
+    background: rgba(255, 253, 247, 0.72);
+    border: 3px solid rgba(24, 24, 27, 0.16);
+  }
+
+  .app-tile-box.tinted-1 { background: rgba(147, 197, 253, 0.45); }
+  .app-tile-box.tinted-2 { background: rgba(110, 231, 183, 0.45); }
+  .app-tile-box.tinted-3 { background: rgba(253, 164, 175, 0.45); }
+  .app-tile-box.tinted-4 { background: rgba(216, 180, 254, 0.45); }
+
+  .app-tile-label {
+    width: 58px;
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(24, 24, 27, 0.16);
+  }
+
+  .dock-bar {
+    margin-top: 120px;
+    padding: 20px 26px;
+    border-radius: 36px;
+    background: rgba(255, 253, 247, 0.55);
+    border: 3px solid rgba(24, 24, 27, 0.14);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .dock-bar .app-tile-box {
+    width: 86px;
+    height: 86px;
+    border-radius: 24px;
+  }
+
+  /* Magnified KardoWidget breaking OUT of the phone frame */
+  .hero-widget {
+    position: absolute;
+    top: 350px;
+    left: 50%;
+    transform: translateX(-50%) rotate(1.2deg);
+    width: 860px;
+    background: var(--paper);
+    border: 6px solid var(--ink);
+    border-radius: 44px;
+    box-shadow: 16px 16px 0 var(--ink);
+    padding: 32px;
+    z-index: 15;
+  }
+
+  .hero-widget .barcode-card {
+    border-width: 4.5px;
+    border-radius: 28px;
+    padding: 26px 34px 24px;
+  }
+
+  .hero-widget .brand-pill {
+    font-size: 18px;
+    padding: 5px 22px;
+    border-width: 3.5px;
+  }
+
+  .hero-widget .barcode-svg {
+    width: 620px;
+    height: 142px;
+    margin: 22px 0 18px;
+  }
+
+  .hero-widget .barcode-meta .name {
+    font-size: 29px;
+  }
+
+  .hero-widget .barcode-meta .code {
+    font-size: 29px;
+  }
+
+  .hero-slots {
+    margin-top: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .w-slot {
+    width: 118px;
+    height: 118px;
+    border-radius: 28px;
+    border: 4.5px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .w-slot--selected {
+    background: var(--yellow);
+    box-shadow: inset 0 0 0 4px var(--paper), 3px 3px 0 var(--ink);
+    transform: translate(3px, 3px);
+  }
+
+  .w-slot--mint { background: var(--mint); }
+  .w-slot--sky { background: var(--sky); }
+  .w-slot--peach { background: var(--peach); }
+  .w-slot--page {
+    background: var(--cloud);
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--ink);
+  }
+
+  .w-divider {
+    width: 4px;
+    height: 70px;
+    border-radius: 4px;
+    background: rgba(24, 24, 27, 0.24);
+  }
+
+  /* Callout pills */
+  .callout-top {
+    top: 256px;
+    right: 58px;
+    background: var(--mint);
+    transform: rotate(3.5deg);
+  }
+
+  .callout-bottom {
+    top: 874px;
+    left: 64px;
+    background: var(--sky);
+    transform: rotate(-2.5deg);
+  }
+</style>
+</head>
+<body>
+  <div class="slide">
+    <div class="accent-band"></div>
+    <div class="deco deco-square-tr"></div>
+    <div class="deco deco-dot-tl"></div>
+    <div class="deco deco-star-br"></div>
+
+    <div class="header">
+      <div class="eyebrow" style="background: var(--yellow);">DESKTOP WIDGET</div>
+      <h1 class="headline">
+        免開 App<br>
+        桌面一鍵出示條碼
+      </h1>
+      <p class="subtitle">上條碼、下選單，結帳單手秒切換</p>
+    </div>
+
+    <div class="stage">
+      <!-- Android Home Screen Frame (background context) -->
+      <div class="phone home-phone">
+        <div class="phone-notch"></div>
+        <div class="phone-status">
+          <span>10:37</span>
+          <div class="status-icons">
+            <svg width="20" height="16" viewBox="0 0 24 18" fill="currentColor"><rect x="1" y="11" width="4" height="6" rx="1"/><rect x="7" y="8" width="4" height="9" rx="1"/><rect x="13" y="4" width="4" height="13" rx="1"/><rect x="19" y="1" width="4" height="16" rx="1"/></svg>
+            <svg width="26" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="22" height="10" rx="2"/><rect x="3.5" y="4.5" width="15" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M25 5v4" stroke-width="2.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="home-bg-content">
+          <div class="clock-widget">
+            <div class="clock-time">10:37</div>
+            <div class="clock-date">12 月 19 日 週六</div>
+          </div>
+
+          <div class="widget-ghost-slot"></div>
+
+          <div class="app-grid">
+            <div class="app-tile"><div class="app-tile-box tinted-1"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box tinted-2"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box tinted-3"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box tinted-4"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box tinted-2"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box tinted-1"></div><div class="app-tile-label"></div></div>
+            <div class="app-tile"><div class="app-tile-box"></div><div class="app-tile-label"></div></div>
+          </div>
+
+          <div class="dock-bar">
+            <div class="app-tile-box tinted-2"></div>
+            <div class="app-tile-box tinted-1"></div>
+            <div class="app-tile-box tinted-3"></div>
+            <div class="app-tile-box tinted-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Magnified KardoWidget Breaking Out -->
+      <div class="hero-widget">
+        <div class="barcode-card">
+          <div class="brand-pill">KARDO</div>
+          <svg class="barcode-svg" viewBox="0 0 310 70" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+            <rect x="4" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="11" y="0" width="6" height="70" fill="#18181B"/>
+            <rect x="20" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="27" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="33" y="0" width="7" height="70" fill="#18181B"/>
+            <rect x="44" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="52" y="0" width="5" height="70" fill="#18181B"/>
+            <rect x="60" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="67" y="0" width="8" height="70" fill="#18181B"/>
+            <rect x="78" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="84" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="92" y="0" width="6" height="70" fill="#18181B"/>
+            <rect x="102" y="0" width="4" height="70" fill="#18181B"/>
+            <rect x="109" y="0" width="7" height="70" fill="#18181B"/>
+            <rect x="120" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="126" y="0" width="5" height="70" fill="#18181B"/>
+            <rect x="135" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="142" y="0" width="8" height="70" fill="#18181B"/>
+            <rect x="154" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="160" y="0" width="6" height="70" fill="#18181B"/>
+            <rect x="170" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="176" y="0" width="7" height="70" fill="#18181B"/>
+            <rect x="187" y="0" width="4" height="70" fill="#18181B"/>
+            <rect x="195" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="202" y="0" width="6" height="70" fill="#18181B"/>
+            <rect x="212" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="218" y="0" width="8" height="70" fill="#18181B"/>
+            <rect x="230" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="237" y="0" width="5" height="70" fill="#18181B"/>
+            <rect x="245" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="252" y="0" width="7" height="70" fill="#18181B"/>
+            <rect x="263" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="270" y="0" width="6" height="70" fill="#18181B"/>
+            <rect x="280" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="287" y="0" width="7" height="70" fill="#18181B"/>
+            <rect x="298" y="0" width="3" height="70" fill="#18181B"/>
+            <rect x="303" y="0" width="3" height="70" fill="#18181B"/>
+          </svg>
+          <div class="barcode-meta">
+            <span class="name">手機條碼</span>
+            <span class="code">/AB12C34</span>
+          </div>
+        </div>
+
+        <div class="hero-slots">
+          <div class="w-slot w-slot--selected">
+            <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+              <path d="M8 8v8"/><path d="M12 8v8"/><path d="M16 8v8"/>
+            </svg>
+          </div>
+          <div class="w-divider"></div>
+          <div class="w-slot w-slot--mint">
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/>
+              <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>
+            </svg>
+          </div>
+          <div class="w-slot w-slot--sky">
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
+              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+            </svg>
+          </div>
+          <div class="w-slot w-slot--peach">
+            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+              <path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+          </div>
+          <div class="w-slot w-slot--page">1/2</div>
+        </div>
+      </div>
+
+      <!-- Floating Callout Pills -->
+      <div class="callout callout--pill callout-top">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        載具釘選最左側
+      </div>
+
+      <div class="callout callout--pill callout-bottom">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        點擊條碼直接提亮
+      </div>
+    </div>
+
+    <div class="slide-footer" style="color: rgba(24, 24, 27, 0.65);">KARDO · 01 / 05</div>
+  </div>
+</body>
+</html>

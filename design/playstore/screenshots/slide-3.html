@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Kardo Screenshot 3 — Smart Customize</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .mint-backdrop {
+    position: absolute;
+    top: 640px;
+    left: 60px;
+    right: -40px;
+    height: 920px;
+    border-radius: 56px 0 0 56px;
+    background: var(--mint);
+    border: 5px solid var(--ink);
+    transform: rotate(-3.5deg);
+    z-index: 1;
+  }
+
+  .deco-dot-tr {
+    top: 120px;
+    right: 68px;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background: var(--yellow);
+    border: 3.5px solid var(--ink);
+  }
+
+  .deco-sq-bl {
+    bottom: 118px;
+    left: 52px;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--peach);
+    border: 4px solid var(--ink);
+    transform: rotate(15deg);
+    z-index: 4;
+  }
+
+  /* Tilted CreateEditScreen phone */
+  .edit-phone {
+    position: absolute;
+    top: 98px;
+    left: 50%;
+    transform: translateX(-50%) rotate(2deg);
+    width: 620px;
+    height: 1120px;
+    z-index: 8;
+  }
+
+  .edit-header {
+    padding: 18px 30px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .edit-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .save-btn {
+    padding: 10px 24px;
+    border-radius: 16px;
+    background: var(--yellow);
+    border: 3.5px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .edit-body {
+    padding: 16px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .field-label {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .quick-icons {
+    display: flex;
+    gap: 12px;
+  }
+
+  .qi {
+    width: 78px;
+    height: 78px;
+    border-radius: 20px;
+    border: 3.5px solid var(--ink);
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qi--active {
+    background: var(--yellow);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .mini-swatches {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .msw {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 3px solid var(--ink);
+  }
+
+  .msw--active {
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink);
+  }
+
+  .input-box {
+    background: var(--white);
+    border: 3.5px solid var(--ink);
+    border-radius: 18px;
+    padding: 16px 20px;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .input-box--mono {
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 2px;
+  }
+
+  .detect-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--yellow);
+    border: 2.5px solid var(--ink);
+  }
+
+  .edit-preview-label {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Floating Exploded Cards */
+  .auto-detect-card {
+    position: absolute;
+    top: 32px;
+    right: 46px;
+    background: var(--yellow);
+    border: 4.5px solid var(--ink);
+    box-shadow: 9px 9px 0 var(--ink);
+    border-radius: 26px;
+    padding: 18px 26px;
+    transform: rotate(3.5deg);
+    z-index: 25;
+  }
+
+  .auto-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--yellow);
+    display: inline-block;
+  }
+
+  .auto-value {
+    margin-top: 10px;
+    font-family: 'Space Mono', 'PingFang TC', monospace;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* Floating 10-color Palette Card (bottom-left) */
+  .palette-card {
+    position: absolute;
+    bottom: 186px;
+    left: 46px;
+    width: 556px;
+    background: var(--paper);
+    border: 4.5px solid var(--ink);
+    box-shadow: 10px 10px 0 var(--ink);
+    border-radius: 30px;
+    padding: 22px 26px;
+    transform: rotate(-2.5deg);
+    z-index: 26;
+  }
+
+  .fc-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .fc-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--cream);
+    border: 2.5px solid var(--ink);
+  }
+
+  .palette-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+
+  .sw-big {
+    height: 62px;
+    border-radius: 18px;
+    border: 3.5px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .sw-big--selected {
+    box-shadow: inset 0 0 0 4px var(--paper), 3px 3px 0 var(--ink);
+  }
+
+  /* Floating 2x3 Icon Grid Card (bottom-right) */
+  .icon-card {
+    position: absolute;
+    bottom: 112px;
+    right: 46px;
+    width: 392px;
+    background: var(--paper);
+    border: 4.5px solid var(--ink);
+    box-shadow: 10px 10px 0 var(--ink);
+    border-radius: 30px;
+    padding: 20px 22px;
+    transform: rotate(3deg);
+    z-index: 27;
+  }
+
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .ic-tile {
+    height: 92px;
+    border-radius: 22px;
+    border: 3.5px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+  <div class="slide">
+    <div class="mint-backdrop"></div>
+    <div class="deco deco-dot-tr"></div>
+    <div class="deco deco-sq-bl"></div>
+
+    <div class="header">
+      <div class="eyebrow" style="background: var(--mint);">SMART CUSTOMIZE</div>
+      <h1 class="headline">
+        24 款圖示 × 10 色<br>
+        打造專屬條碼卡匣
+      </h1>
+      <p class="subtitle">輸入「/」自動辨識發票載具，免手動分類</p>
+    </div>
+
+    <div class="stage">
+      <!-- CreateEditScreen Phone -->
+      <div class="phone edit-phone">
+        <div class="phone-notch"></div>
+        <div class="phone-status">
+          <span>10:37</span>
+          <div class="status-icons">
+            <svg width="20" height="16" viewBox="0 0 24 18" fill="currentColor"><rect x="1" y="11" width="4" height="6" rx="1"/><rect x="7" y="8" width="4" height="9" rx="1"/><rect x="13" y="4" width="4" height="13" rx="1"/><rect x="19" y="1" width="4" height="16" rx="1"/></svg>
+            <svg width="26" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="22" height="10" rx="2"/><rect x="3.5" y="4.5" width="15" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M25 5v4" stroke-width="2.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="edit-header">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span class="edit-title">編輯條碼</span>
+          </div>
+          <div class="save-btn">儲存</div>
+        </div>
+
+        <div class="edit-body">
+          <div>
+            <div class="field-label">圖示與顏色</div>
+            <div class="quick-icons">
+              <div class="qi qi--active">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8v8"/><path d="M12 8v8"/><path d="M16 8v8"/></svg>
+              </div>
+              <div class="qi">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>
+              </div>
+              <div class="qi">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+              </div>
+              <div class="qi">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </div>
+              <div class="qi" style="background: var(--cream);">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-swatches">
+            <div class="msw msw--active" style="background: var(--yellow);"></div>
+            <div class="msw" style="background: var(--peach);"></div>
+            <div class="msw" style="background: var(--coral);"></div>
+            <div class="msw" style="background: var(--pink);"></div>
+            <div class="msw" style="background: var(--lilac);"></div>
+            <div class="msw" style="background: var(--sky);"></div>
+            <div class="msw" style="background: var(--aqua);"></div>
+            <div class="msw" style="background: var(--mint);"></div>
+          </div>
+
+          <div>
+            <div class="field-label">條碼名稱</div>
+            <div class="input-box">手機條碼</div>
+          </div>
+
+          <div>
+            <div class="field-label">條碼內容</div>
+            <div class="input-box input-box--mono">
+              <span>/AB12C34</span>
+              <span class="detect-chip">CODE 39</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="edit-preview-label">即時預覽</div>
+            <div class="barcode-card">
+              <div class="brand-pill">KARDO</div>
+              <svg style="width:410px;height:86px;margin:12px 0 6px;" viewBox="0 0 310 70" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+                <rect x="4" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="11" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="20" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="27" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="33" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="44" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="52" y="0" width="5" height="70" fill="#18181B"/>
+                <rect x="60" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="67" y="0" width="8" height="70" fill="#18181B"/>
+                <rect x="78" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="84" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="92" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="102" y="0" width="4" height="70" fill="#18181B"/>
+                <rect x="109" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="120" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="126" y="0" width="5" height="70" fill="#18181B"/>
+                <rect x="135" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="142" y="0" width="8" height="70" fill="#18181B"/>
+                <rect x="154" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="160" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="170" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="176" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="187" y="0" width="4" height="70" fill="#18181B"/>
+                <rect x="195" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="202" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="212" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="218" y="0" width="8" height="70" fill="#18181B"/>
+                <rect x="230" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="237" y="0" width="5" height="70" fill="#18181B"/>
+                <rect x="245" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="252" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="263" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="270" y="0" width="6" height="70" fill="#18181B"/>
+                <rect x="280" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="287" y="0" width="7" height="70" fill="#18181B"/>
+                <rect x="298" y="0" width="3" height="70" fill="#18181B"/>
+                <rect x="303" y="0" width="3" height="70" fill="#18181B"/>
+              </svg>
+              <div class="barcode-meta">
+                <span class="name" style="font-size:21px;">手機條碼</span>
+                <span class="code" style="font-size:21px;">/AB12C34</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Auto-Detect Badge -->
+      <div class="auto-detect-card">
+        <span class="auto-tag">AUTO DETECT</span>
+        <div class="auto-value">CODE 39 · 發票載具</div>
+      </div>
+
+      <!-- Floating 10-color Palette Card -->
+      <div class="palette-card">
+        <div class="fc-title">
+          <span>10 種高對比色盤</span>
+          <span class="fc-badge">自由搭配</span>
+        </div>
+        <div class="palette-row">
+          <div class="sw-big sw-big--selected" style="background: var(--yellow);"></div>
+          <div class="sw-big" style="background: var(--peach);"></div>
+          <div class="sw-big" style="background: var(--coral);"></div>
+          <div class="sw-big" style="background: var(--pink);"></div>
+          <div class="sw-big" style="background: var(--lilac);"></div>
+          <div class="sw-big" style="background: var(--sky);"></div>
+          <div class="sw-big" style="background: var(--aqua);"></div>
+          <div class="sw-big" style="background: var(--mint);"></div>
+          <div class="sw-big" style="background: var(--lime);"></div>
+          <div class="sw-big" style="background: var(--cloud);"></div>
+        </div>
+      </div>
+
+      <!-- Floating 2x3 Icon Grid Card -->
+      <div class="icon-card">
+        <div class="fc-title">
+          <span>圖示庫</span>
+          <span class="fc-badge">24 款</span>
+        </div>
+        <div class="icon-grid">
+          <div class="ic-tile" style="background: var(--yellow);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8v8"/><path d="M12 8v8"/><path d="M16 8v8"/></svg>
+          </div>
+          <div class="ic-tile" style="background: var(--mint);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>
+          </div>
+          <div class="ic-tile" style="background: var(--sky);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          </div>
+          <div class="ic-tile" style="background: var(--peach);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </div>
+          <div class="ic-tile" style="background: var(--lilac);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+          </div>
+          <div class="ic-tile" style="background: var(--coral);">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">KARDO · 03 / 05</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Kardo Screenshot 5 — Offline & Instant Sync</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .peach-block {
+    position: absolute;
+    bottom: -140px;
+    left: -160px;
+    width: 600px;
+    height: 600px;
+    border-radius: 110px;
+    background: var(--peach);
+    border: 5px solid var(--ink);
+    transform: rotate(22deg);
+    z-index: 1;
+  }
+
+  .lilac-block {
+    position: absolute;
+    top: 660px;
+    right: -120px;
+    width: 440px;
+    height: 440px;
+    border-radius: 90px;
+    background: var(--lilac);
+    border: 5px solid var(--ink);
+    transform: rotate(-18deg);
+    z-index: 1;
+  }
+
+  .deco-dot-tl {
+    top: 160px;
+    left: 72px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--yellow);
+    border: 3.5px solid var(--ink);
+  }
+
+  /* List Phone Frame */
+  .list-phone {
+    position: absolute;
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-1.5deg);
+    width: 650px;
+    height: 1120px;
+    z-index: 10;
+  }
+
+  .list-header {
+    padding: 20px 32px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .list-title {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .sync-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: var(--mint);
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .list-items {
+    padding: 12px 28px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .list-row {
+    background: var(--white);
+    border: 4px solid var(--ink);
+    border-radius: 26px;
+    box-shadow: 6px 6px 0 var(--ink);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .row-check {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--ink);
+    border: 3px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .row-icon {
+    width: 74px;
+    height: 74px;
+    border-radius: 20px;
+    border: 3.5px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .row-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .row-name {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .row-code {
+    margin-top: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .row-edit {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .fab-btn {
+    position: absolute;
+    bottom: 34px;
+    right: 34px;
+    width: 82px;
+    height: 82px;
+    border-radius: 26px;
+    background: var(--yellow);
+    border: 4px solid var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 3 Floating Trust Cards */
+  .trust-1 {
+    top: 76px;
+    right: 48px;
+    background: var(--mint);
+    transform: rotate(3.2deg);
+  }
+
+  .trust-2 {
+    bottom: 392px;
+    left: 46px;
+    background: var(--yellow);
+    transform: rotate(-3deg);
+  }
+
+  .trust-3 {
+    bottom: 162px;
+    right: 52px;
+    background: var(--sky);
+    transform: rotate(2.2deg);
+  }
+</style>
+</head>
+<body>
+  <div class="slide">
+    <div class="peach-block"></div>
+    <div class="lilac-block"></div>
+    <div class="deco deco-dot-tl"></div>
+
+    <div class="header">
+      <div class="eyebrow" style="background: var(--peach);">OFFLINE &amp; PRIVATE</div>
+      <h1 class="headline">
+        免註冊、完全離線<br>
+        勾選即時同步桌面
+      </h1>
+      <p class="subtitle">所有條碼只存在你的手機，安全無負擔</p>
+    </div>
+
+    <div class="stage">
+      <!-- KardoListScreen Phone -->
+      <div class="phone list-phone">
+        <div class="phone-notch"></div>
+        <div class="phone-status">
+          <span>10:37</span>
+          <div class="status-icons">
+            <svg width="20" height="16" viewBox="0 0 24 18" fill="currentColor"><rect x="1" y="11" width="4" height="6" rx="1"/><rect x="7" y="8" width="4" height="9" rx="1"/><rect x="13" y="4" width="4" height="13" rx="1"/><rect x="19" y="1" width="4" height="16" rx="1"/></svg>
+            <svg width="26" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="2" width="22" height="10" rx="2"/><rect x="3.5" y="4.5" width="15" height="5" rx="1" fill="currentColor" stroke="none"/><path d="M25 5v4" stroke-width="2.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div class="list-header">
+          <span class="list-title">我的條碼</span>
+          <div class="sync-chip">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            已選 4 張
+          </div>
+        </div>
+
+        <div class="list-items">
+          <div class="list-row">
+            <div class="row-check">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFD43B" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="row-icon" style="background: var(--yellow);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8v8"/><path d="M12 8v8"/><path d="M16 8v8"/></svg>
+            </div>
+            <div class="row-info">
+              <div class="row-name">手機條碼</div>
+              <div class="row-code">/AB12C34</div>
+            </div>
+            <div class="row-edit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </div>
+          </div>
+
+          <div class="list-row">
+            <div class="row-check">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6EE7B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="row-icon" style="background: var(--mint);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>
+            </div>
+            <div class="row-info">
+              <div class="row-name">咖啡會員</div>
+              <div class="row-code">88012345</div>
+            </div>
+            <div class="row-edit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </div>
+          </div>
+
+          <div class="list-row">
+            <div class="row-check">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="row-icon" style="background: var(--sky);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            </div>
+            <div class="row-info">
+              <div class="row-name">超市會員</div>
+              <div class="row-code">90234811</div>
+            </div>
+            <div class="row-edit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </div>
+          </div>
+
+          <div class="list-row">
+            <div class="row-check">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FDBA74" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="row-icon" style="background: var(--peach);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </div>
+            <div class="row-info">
+              <div class="row-name">藥妝會員</div>
+              <div class="row-code">77410293</div>
+            </div>
+            <div class="row-edit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </div>
+          </div>
+
+          <div class="list-row" style="opacity: 0.68;">
+            <div class="row-check" style="background: var(--white);"></div>
+            <div class="row-icon" style="background: var(--lilac);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+            </div>
+            <div class="row-info">
+              <div class="row-name">影城會員</div>
+              <div class="row-code">55201948</div>
+            </div>
+            <div class="row-edit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </div>
+          </div>
+
+          <div class="list-row" style="opacity: 0.68;">
+            <div class="row-check" style="background: var(--white);"></div>
+            <div class="row-icon" style="background: var(--coral);">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            </div>
+            <div class="row-info">
+              <div class="row-name">書店會員</div>
+              <div class="row-code">31098422</div>
+            </div>
+            <div class="row-edit">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.4" stroke-linecap="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="fab-btn">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </div>
+      </div>
+
+      <!-- 3 Floating Trust Cards -->
+      <div class="callout callout--pill trust-1">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        100% 本機離線儲存
+      </div>
+
+      <div class="callout callout--pill trust-2">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        免登入・無雲端上傳
+      </div>
+
+      <div class="callout callout--pill trust-3">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        勾選即時同步小工具
+      </div>
+    </div>
+
+    <div class="slide-footer" style="color: rgba(24, 24, 27, 0.65);">KARDO · 05 / 05</div>
+  </div>
+</body>
+</html>
