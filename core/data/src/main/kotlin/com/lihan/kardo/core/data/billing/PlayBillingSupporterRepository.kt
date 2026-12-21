@@ -17,6 +17,7 @@ import com.lihan.kardo.core.domain.SupporterRefreshOutcome
 import com.lihan.kardo.core.domain.SupporterRepository
 import com.lihan.kardo.core.domain.ThemePreferencesRepository
 import com.lihan.kardo.core.domain.WidgetAppearancePreferencesRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,91 +86,103 @@ class PlayBillingSupporterRepository internal constructor(
             }
         }
 
-        val productInfo = billingGateway.queryProductInfo(SupporterProductIds.SUPPORTER_UNLOCK)
-        if (productInfo != null) {
-            transientState.update { it.copy(localizedPrice = productInfo.formattedPrice) }
-        }
+        return try {
+            val productInfo = billingGateway.queryProductInfo(SupporterProductIds.SUPPORTER_UNLOCK)
+            if (productInfo != null) {
+                transientState.update { it.copy(localizedPrice = productInfo.formattedPrice) }
+            }
 
-        val (status, purchases) = billingGateway.queryPurchases()
-        if (status != BillingQueryStatus.OK) {
+            val (status, purchases) = billingGateway.queryPurchases()
+            if (status != BillingQueryStatus.OK) {
+                transientState.update {
+                    it.copy(
+                        purchaseState = if (isUserInitiated) SupporterPurchaseState.ERROR else SupporterPurchaseState.IDLE,
+                        error = if (isUserInitiated) SupporterError.BILLING_UNAVAILABLE else null
+                    )
+                }
+                return SupporterRefreshOutcome.Error(SupporterError.BILLING_UNAVAILABLE)
+            }
+
+            val matchingPurchase = purchases.firstOrNull {
+                SupporterProductIds.SUPPORTER_UNLOCK in it.productIds
+            }
+
+            when (matchingPurchase?.state) {
+                BillingPurchaseState.PURCHASED -> {
+                    val acknowledged = if (matchingPurchase.isAcknowledged) {
+                        true
+                    } else {
+                        billingGateway.acknowledgePurchase(matchingPurchase.purchaseToken)
+                    }
+                    if (!acknowledged) {
+                        transientState.update {
+                            it.copy(
+                                purchaseState = SupporterPurchaseState.ERROR,
+                                error = SupporterError.ACKNOWLEDGE_FAILED
+                            )
+                        }
+                        SupporterRefreshOutcome.Error(SupporterError.ACKNOWLEDGE_FAILED)
+                    } else {
+                        setCachedSupporter(true)
+                        transientState.update {
+                            it.copy(
+                                purchaseState = SupporterPurchaseState.PURCHASED,
+                                error = null
+                            )
+                        }
+                        SupporterRefreshOutcome.Owned
+                    }
+                }
+
+                BillingPurchaseState.PENDING -> {
+                    transientState.update {
+                        it.copy(
+                            purchaseState = SupporterPurchaseState.PENDING,
+                            error = null
+                        )
+                    }
+                    SupporterRefreshOutcome.Pending
+                }
+
+                else -> {
+                    val prefs = dataStore.data
+                        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+                        .first()
+                    val wasCachedSupporter = prefs[isSupporterKey] ?: false
+                    val debugOverride = appBuildInfo.isDebug && (prefs[debugOverrideKey] ?: false)
+                    val hasNonDefaultAppearance =
+                        themePreferencesRepository.observeThemePack().first() != AppThemePack.CLASSIC ||
+                            widgetAppearancePreferencesRepository.observeBrandPillConfig().first() !=
+                            com.lihan.kardo.core.domain.WidgetBrandPillConfig()
+
+                    val downgraded = if (!debugOverride && (wasCachedSupporter || hasNonDefaultAppearance)) {
+                        setCachedSupporter(false)
+                        themePreferencesRepository.setThemePack(AppThemePack.CLASSIC)
+                        widgetAppearancePreferencesRepository.resetToDefault()
+                        true
+                    } else {
+                        false
+                    }
+
+                    transientState.update {
+                        it.copy(
+                            purchaseState = SupporterPurchaseState.IDLE,
+                            error = if (isUserInitiated) SupporterError.NO_PURCHASE_FOUND else null
+                        )
+                    }
+                    SupporterRefreshOutcome.NotOwned(downgraded = downgraded)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             transientState.update {
                 it.copy(
                     purchaseState = if (isUserInitiated) SupporterPurchaseState.ERROR else SupporterPurchaseState.IDLE,
                     error = if (isUserInitiated) SupporterError.BILLING_UNAVAILABLE else null
                 )
             }
-            return SupporterRefreshOutcome.Error(SupporterError.BILLING_UNAVAILABLE)
-        }
-
-        val matchingPurchase = purchases.firstOrNull {
-            SupporterProductIds.SUPPORTER_UNLOCK in it.productIds
-        }
-
-        return when (matchingPurchase?.state) {
-            BillingPurchaseState.PURCHASED -> {
-                val acknowledged = if (matchingPurchase.isAcknowledged) {
-                    true
-                } else {
-                    billingGateway.acknowledgePurchase(matchingPurchase.purchaseToken)
-                }
-                if (!acknowledged) {
-                    transientState.update {
-                        it.copy(
-                            purchaseState = SupporterPurchaseState.ERROR,
-                            error = SupporterError.ACKNOWLEDGE_FAILED
-                        )
-                    }
-                    SupporterRefreshOutcome.Error(SupporterError.ACKNOWLEDGE_FAILED)
-                } else {
-                    setCachedSupporter(true)
-                    transientState.update {
-                        it.copy(
-                            purchaseState = SupporterPurchaseState.PURCHASED,
-                            error = null
-                        )
-                    }
-                    SupporterRefreshOutcome.Owned
-                }
-            }
-
-            BillingPurchaseState.PENDING -> {
-                transientState.update {
-                    it.copy(
-                        purchaseState = SupporterPurchaseState.PENDING,
-                        error = null
-                    )
-                }
-                SupporterRefreshOutcome.Pending
-            }
-
-            else -> {
-                val prefs = dataStore.data
-                    .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-                    .first()
-                val wasCachedSupporter = prefs[isSupporterKey] ?: false
-                val debugOverride = appBuildInfo.isDebug && (prefs[debugOverrideKey] ?: false)
-                val hasNonDefaultAppearance =
-                    themePreferencesRepository.observeThemePack().first() != AppThemePack.CLASSIC ||
-                        widgetAppearancePreferencesRepository.observeBrandPillConfig().first() !=
-                        com.lihan.kardo.core.domain.WidgetBrandPillConfig()
-
-                val downgraded = if (!debugOverride && (wasCachedSupporter || hasNonDefaultAppearance)) {
-                    setCachedSupporter(false)
-                    themePreferencesRepository.setThemePack(AppThemePack.CLASSIC)
-                    widgetAppearancePreferencesRepository.resetToDefault()
-                    true
-                } else {
-                    false
-                }
-
-                transientState.update {
-                    it.copy(
-                        purchaseState = SupporterPurchaseState.IDLE,
-                        error = if (isUserInitiated) SupporterError.NO_PURCHASE_FOUND else null
-                    )
-                }
-                SupporterRefreshOutcome.NotOwned(downgraded = downgraded)
-            }
+            SupporterRefreshOutcome.Error(SupporterError.BILLING_UNAVAILABLE)
         }
     }
 

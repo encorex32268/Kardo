@@ -155,6 +155,44 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `restore purchase when owned closes sheet notifies widget and emits message`() = runTest {
+        val supporterRepo = FakeSupporterRepository().apply {
+            refreshOutcome = SupporterRefreshOutcome.Owned
+        }
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val viewModel = createViewModel(supporterRepo = supporterRepo, widgetSyncNotifier = syncNotifier)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnOpenSupporterSheet)
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isTrue()
+
+        val initialSyncCount = syncNotifier.notifyCount
+        viewModel.onAction(SettingsAction.OnRestorePurchaseClick)
+
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isFalse()
+        assertThat(syncNotifier.notifyCount).isEqualTo(initialSyncCount + 1)
+        val event = viewModel.events.first()
+        assertThat(event is SettingsEvent.ShowMessage).isTrue()
+    }
+
+    @Test
+    fun `restore purchase when not owned and not downgraded emits message without syncing`() = runTest {
+        val supporterRepo = FakeSupporterRepository().apply {
+            refreshOutcome = SupporterRefreshOutcome.NotOwned(downgraded = false)
+        }
+        val syncNotifier = FakeWidgetSyncNotifier()
+        val viewModel = createViewModel(supporterRepo = supporterRepo, widgetSyncNotifier = syncNotifier)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        val initialSyncCount = syncNotifier.notifyCount
+        viewModel.onAction(SettingsAction.OnRestorePurchaseClick)
+
+        assertThat(syncNotifier.notifyCount).isEqualTo(initialSyncCount)
+        val event = viewModel.events.first()
+        assertThat(event is SettingsEvent.ShowMessage).isTrue()
+    }
+
+    @Test
     fun `debug toggle is ignored in release build and works in debug build`() = runTest {
         val releaseRepo = FakeSupporterRepository()
         val releaseVm = createViewModel(supporterRepo = releaseRepo, isDebug = false)

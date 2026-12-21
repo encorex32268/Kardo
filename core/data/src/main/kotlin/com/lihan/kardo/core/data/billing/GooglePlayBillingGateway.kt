@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 internal class GooglePlayBillingGateway(
@@ -62,33 +63,38 @@ internal class GooglePlayBillingGateway(
                 .enableOneTimeProducts()
                 .build()
         )
+        .enableAutoServiceReconnection()
         .build()
 
     private suspend fun ensureConnected(): Boolean = connectionMutex.withLock {
         if (billingClient.isReady) return true
-        return suspendCancellableCoroutine { continuation: CancellableContinuation<Boolean> ->
-            billingClient.startConnection(object : BillingClientStateListener {
-                override fun onBillingSetupFinished(billingResult: BillingResult) {
-                    if (continuation.isActive) {
-                        continuation.resume(
-                            billingResult.responseCode == BillingClient.BillingResponseCode.OK
-                        )
+        return withTimeoutOrNull(10_000L) {
+            suspendCancellableCoroutine { continuation: CancellableContinuation<Boolean> ->
+                billingClient.startConnection(object : BillingClientStateListener {
+                    override fun onBillingSetupFinished(billingResult: BillingResult) {
+                        if (continuation.isActive) {
+                            continuation.resume(
+                                billingResult.responseCode == BillingClient.BillingResponseCode.OK
+                            )
+                        }
                     }
-                }
 
-                override fun onBillingServiceDisconnected() {
-                    if (continuation.isActive) {
-                        continuation.resume(false)
+                    override fun onBillingServiceDisconnected() {
+                        if (continuation.isActive) {
+                            continuation.resume(false)
+                        }
                     }
-                }
-            })
-        }
+                })
+            }
+        } ?: false
     }
 
     override suspend fun queryProductInfo(productId: String): BillingProductInfo? {
         if (!ensureConnected()) return null
         val details = fetchProductDetails(productId) ?: return null
-        val price = details.oneTimePurchaseOfferDetails?.formattedPrice ?: return null
+        val price = details.oneTimePurchaseOfferDetails?.formattedPrice
+            ?: details.oneTimePurchaseOfferDetailsList?.firstOrNull()?.formattedPrice
+            ?: return null
         return BillingProductInfo(
             productId = details.productId,
             formattedPrice = price
@@ -110,6 +116,7 @@ internal class GooglePlayBillingGateway(
 
             BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
             BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+            BillingClient.BillingResponseCode.BILLING_UNAVAILABLE,
             BillingClient.BillingResponseCode.NETWORK_ERROR -> {
                 BillingQueryStatus.UNAVAILABLE to emptyList()
             }
@@ -182,7 +189,7 @@ internal class GooglePlayBillingGateway(
             else -> BillingPurchaseState.UNSPECIFIED
         }
         return BillingPurchaseRecord(
-            productIds = productsList.map { it.productId },
+            productIds = productsList.map { it.productId }.ifEmpty { products },
             purchaseToken = purchaseToken,
             state = mappedState,
             isAcknowledged = isAcknowledged

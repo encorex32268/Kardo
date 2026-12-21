@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +34,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,6 +102,7 @@ fun SettingsRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val sheetSnackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
     ObserveAsEvents(viewModel.events) { event ->
@@ -114,7 +118,13 @@ fun SettingsRoot(
 
             is SettingsEvent.ShowMessage -> {
                 coroutineScope.launch {
-                    snackbarHostState.showSnackbar(event.message.asString(context))
+                    val targetHost = if (viewModel.state.value.isSupporterSheetVisible) {
+                        sheetSnackbarHostState
+                    } else {
+                        snackbarHostState
+                    }
+                    targetHost.currentSnackbarData?.dismiss()
+                    targetHost.showSnackbar(event.message.asString(context))
                 }
             }
         }
@@ -123,6 +133,7 @@ fun SettingsRoot(
     SettingsScreen(
         state = state,
         snackbarHostState = snackbarHostState,
+        sheetSnackbarHostState = sheetSnackbarHostState,
         onAction = viewModel::onAction
     )
 }
@@ -133,7 +144,8 @@ fun SettingsScreen(
     state: SettingsState,
     onAction: (SettingsAction) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    sheetSnackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
@@ -148,6 +160,7 @@ fun SettingsScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.surfacePage,
+        contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             KardoTopAppBar(
@@ -244,13 +257,19 @@ fun SettingsScreen(
             containerColor = colors.surfaceCanvas,
             contentColor = colors.textPrimary
         ) {
-            SupporterUnlockSheetContent(
-                localizedPrice = state.localizedPrice,
-                purchaseState = state.purchaseState,
-                supporterError = state.supporterError,
-                onPurchaseClick = { onAction(SettingsAction.OnPurchaseSupporterClick) },
-                onRestoreClick = { onAction(SettingsAction.OnRestorePurchaseClick) }
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                SupporterUnlockSheetContent(
+                    localizedPrice = state.localizedPrice,
+                    purchaseState = state.purchaseState,
+                    supporterError = state.supporterError,
+                    onPurchaseClick = { onAction(SettingsAction.OnPurchaseSupporterClick) },
+                    onRestoreClick = { onAction(SettingsAction.OnRestorePurchaseClick) }
+                )
+                SnackbarHost(
+                    hostState = sheetSnackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
         }
     }
 }
@@ -339,6 +358,7 @@ private fun SupporterCard(
                         )
                     }
                 } else {
+                    val isLoading = state.purchaseState == SupporterPurchaseState.LOADING
                     Box(
                         modifier = Modifier
                             .tactileBorderedSurface(
@@ -349,17 +369,35 @@ private fun SupporterCard(
                             )
                             .clip(shapes.pill)
                             .clickable(
-                                enabled = state.purchaseState != SupporterPurchaseState.LOADING,
+                                enabled = !isLoading,
                                 onClick = { onAction(SettingsAction.OnRestorePurchaseClick) }
                             )
                             .padding(horizontal = spacing.md, vertical = spacing.xs)
                     ) {
-                        Text(
-                            text = stringResource(R.string.settings_restore_purchase),
-                            style = typography.badge,
-                            color = KardoPalette.Zinc900,
-                            maxLines = 1
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                    color = KardoPalette.Zinc900
+                                )
+                            }
+                            Text(
+                                text = stringResource(
+                                    if (isLoading) {
+                                        R.string.settings_restore_purchase_loading
+                                    } else {
+                                        R.string.settings_restore_purchase
+                                    }
+                                ),
+                                style = typography.badge,
+                                color = KardoPalette.Zinc900,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -684,15 +722,34 @@ private fun SupporterUnlockSheetContent(
             textAlign = TextAlign.Center
         )
 
+        val isLoading = purchaseState == SupporterPurchaseState.LOADING
         TextButton(
             onClick = onRestoreClick,
-            enabled = purchaseState != SupporterPurchaseState.LOADING
+            enabled = !isLoading
         ) {
-            Text(
-                text = stringResource(R.string.settings_restore_purchase),
-                style = typography.listSub,
-                color = colors.textSecondary
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.textSecondary
+                    )
+                }
+                Text(
+                    text = stringResource(
+                        if (isLoading) {
+                            R.string.settings_restore_purchase_loading
+                        } else {
+                            R.string.settings_restore_purchase
+                        }
+                    ),
+                    style = typography.listSub,
+                    color = colors.textSecondary
+                )
+            }
         }
     }
 }

@@ -253,4 +253,98 @@ class PlayBillingSupporterRepositoryTest {
         assertThat(themePrefs.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
         assertThat(widgetPrefs.observeBrandPillConfig().first()).isEqualTo(WidgetBrandPillConfig())
     }
+
+    @Test
+    fun `user initiated refresh acknowledges owned purchase and unlocks supporter`() = runTest(
+        UnconfinedTestDispatcher()
+    ) {
+        val appearanceStore = InMemoryPreferencesDataStore()
+        val gateway = FakePlayBillingGateway().apply {
+            queryStatus = BillingQueryStatus.OK
+            purchases = listOf(
+                BillingPurchaseRecord(
+                    productIds = listOf(SupporterProductIds.SUPPORTER_UNLOCK),
+                    purchaseToken = "tok-restore",
+                    state = BillingPurchaseState.PURCHASED,
+                    isAcknowledged = false
+                )
+            )
+        }
+        val repo = PlayBillingSupporterRepository(
+            dataStore = InMemoryPreferencesDataStore(),
+            billingGateway = gateway,
+            themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
+            widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
+            scope = backgroundScope
+        )
+
+        val outcome = repo.refreshEntitlement(isUserInitiated = true)
+        assertThat(outcome).isEqualTo(SupporterRefreshOutcome.Owned)
+        assertThat(gateway.acknowledgedTokens).isEqualTo(listOf("tok-restore"))
+        val entitlement = repo.observeEntitlement().first()
+        assertThat(entitlement.isSupporter).isTrue()
+        assertThat(entitlement.purchaseState).isEqualTo(SupporterPurchaseState.PURCHASED)
+        assertThat(entitlement.error).isNull()
+    }
+
+    @Test
+    fun `user initiated refresh with no purchase resets from loading to idle with NO_PURCHASE_FOUND`() = runTest(
+        UnconfinedTestDispatcher()
+    ) {
+        val appearanceStore = InMemoryPreferencesDataStore()
+        val gateway = FakePlayBillingGateway().apply {
+            queryStatus = BillingQueryStatus.OK
+            purchases = emptyList()
+        }
+        val repo = PlayBillingSupporterRepository(
+            dataStore = InMemoryPreferencesDataStore(),
+            billingGateway = gateway,
+            themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
+            widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
+            scope = backgroundScope
+        )
+
+        val outcome = repo.refreshEntitlement(isUserInitiated = true)
+        assertThat(outcome).isEqualTo(SupporterRefreshOutcome.NotOwned(downgraded = false))
+        val entitlement = repo.observeEntitlement().first()
+        assertThat(entitlement.isSupporter).isFalse()
+        assertThat(entitlement.purchaseState).isEqualTo(SupporterPurchaseState.IDLE)
+        assertThat(entitlement.error).isEqualTo(SupporterError.NO_PURCHASE_FOUND)
+    }
+
+    @Test
+    fun `user initiated refresh recovers from unexpected exception without staying in loading`() = runTest(
+        UnconfinedTestDispatcher()
+    ) {
+        val appearanceStore = InMemoryPreferencesDataStore()
+        val throwingGateway = object : PlayBillingGateway {
+            override val purchaseUpdates: Flow<BillingPurchaseUpdate> = MutableSharedFlow()
+            override suspend fun queryProductInfo(productId: String): BillingProductInfo? = null
+            override suspend fun queryPurchases(): Pair<BillingQueryStatus, List<BillingPurchaseRecord>> {
+                throw IllegalStateException("Unexpected billing crash")
+            }
+
+            override suspend fun acknowledgePurchase(purchaseToken: String): Boolean = false
+            override suspend fun launchBillingFlow(
+                activity: Activity,
+                productId: String
+            ): SupporterPurchaseLaunchResult = SupporterPurchaseLaunchResult.Error
+        }
+        val repo = PlayBillingSupporterRepository(
+            dataStore = InMemoryPreferencesDataStore(),
+            billingGateway = throwingGateway,
+            themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
+            widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
+            scope = backgroundScope
+        )
+
+        val outcome = repo.refreshEntitlement(isUserInitiated = true)
+        assertThat(outcome).isEqualTo(SupporterRefreshOutcome.Error(SupporterError.BILLING_UNAVAILABLE))
+        val entitlement = repo.observeEntitlement().first()
+        assertThat(entitlement.purchaseState).isEqualTo(SupporterPurchaseState.ERROR)
+        assertThat(entitlement.error).isEqualTo(SupporterError.BILLING_UNAVAILABLE)
+    }
 }

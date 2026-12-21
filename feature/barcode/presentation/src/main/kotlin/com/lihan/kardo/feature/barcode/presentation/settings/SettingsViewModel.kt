@@ -153,6 +153,7 @@ class SettingsViewModel(
                     val message = when (outcome) {
                         SupporterRefreshOutcome.Owned -> {
                             isSupporterSheetVisible.value = false
+                            widgetSyncNotifier.notifyWidgetDataChanged()
                             UiText.StringResource(R.string.supporter_message_restored)
                         }
 
