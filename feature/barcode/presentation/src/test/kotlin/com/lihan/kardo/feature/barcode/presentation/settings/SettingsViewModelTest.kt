@@ -5,12 +5,14 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import com.lihan.kardo.core.domain.AppBuildInfo
+import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.SupporterEntitlement
 import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
 import com.lihan.kardo.core.domain.SupporterRefreshOutcome
 import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.feature.barcode.domain.WidgetSyncNotifier
+import com.lihan.kardo.feature.barcode.presentation.FakeAppIconRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeSupporterRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeThemePreferencesRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeWidgetAppearancePreferencesRepository
@@ -53,12 +55,14 @@ class SettingsViewModelTest {
     private fun createViewModel(
         themePrefs: FakeThemePreferencesRepository = FakeThemePreferencesRepository(),
         appearancePrefs: FakeWidgetAppearancePreferencesRepository = FakeWidgetAppearancePreferencesRepository(),
+        appIconRepo: FakeAppIconRepository = FakeAppIconRepository(),
         supporterRepo: FakeSupporterRepository = FakeSupporterRepository(),
         widgetSyncNotifier: FakeWidgetSyncNotifier = FakeWidgetSyncNotifier(),
         isDebug: Boolean = false
     ) = SettingsViewModel(
         themePreferencesRepository = themePrefs,
         widgetAppearancePreferencesRepository = appearancePrefs,
+        appIconRepository = appIconRepo,
         supporterRepository = supporterRepo,
         widgetSyncNotifier = widgetSyncNotifier,
         appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = isDebug)
@@ -268,5 +272,40 @@ class SettingsViewModelTest {
         supporterVm.onAction(SettingsAction.OnToggleDebugSupporter(false))
         assertThat(supporterVm.state.value.isSupporter).isFalse()
         assertThat(supporterVm.state.value.isDeveloperNoteSheetVisible).isFalse()
+    }
+
+    @Test
+    fun `supporter can switch app icon and redundant selection is ignored`() = runTest {
+        val appIconRepo = FakeAppIconRepository(initialIcon = AppIcon.DEFAULT)
+        val viewModel = createViewModel(
+            appIconRepo = appIconRepo,
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = true))
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnSelectAppIcon(AppIcon.DEFAULT))
+        assertThat(appIconRepo.setAppIconCallCount).isEqualTo(0)
+
+        viewModel.onAction(SettingsAction.OnSelectAppIcon(AppIcon.NOIR_GOLD))
+        assertThat(viewModel.state.value.appIcon).isEqualTo(AppIcon.NOIR_GOLD)
+        assertThat(appIconRepo.setAppIconCallCount).isEqualTo(1)
+
+        viewModel.onAction(SettingsAction.OnSelectAppIcon(AppIcon.NOIR_GOLD))
+        assertThat(appIconRepo.setAppIconCallCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `non-supporter app icon selection is silently ignored without opening supporter sheet`() = runTest {
+        val appIconRepo = FakeAppIconRepository(initialIcon = AppIcon.DEFAULT)
+        val viewModel = createViewModel(
+            appIconRepo = appIconRepo,
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = false))
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnSelectAppIcon(AppIcon.STEALTH))
+        assertThat(viewModel.state.value.appIcon).isEqualTo(AppIcon.DEFAULT)
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isFalse()
+        assertThat(appIconRepo.setAppIconCallCount).isEqualTo(0)
     }
 }

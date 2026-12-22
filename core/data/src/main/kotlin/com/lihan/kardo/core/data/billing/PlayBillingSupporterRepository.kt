@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import com.lihan.kardo.core.domain.AppBuildInfo
+import com.lihan.kardo.core.domain.AppIcon
+import com.lihan.kardo.core.domain.AppIconRepository
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.SupporterEntitlement
 import com.lihan.kardo.core.domain.SupporterError
@@ -36,6 +38,7 @@ class PlayBillingSupporterRepository internal constructor(
     private val billingGateway: PlayBillingGateway,
     private val themePreferencesRepository: ThemePreferencesRepository,
     private val widgetAppearancePreferencesRepository: WidgetAppearancePreferencesRepository,
+    private val appIconRepository: AppIconRepository,
     private val appBuildInfo: AppBuildInfo,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) : SupporterRepository {
@@ -153,12 +156,14 @@ class PlayBillingSupporterRepository internal constructor(
                     val hasNonDefaultAppearance =
                         themePreferencesRepository.observeThemePack().first() != AppThemePack.CLASSIC ||
                             widgetAppearancePreferencesRepository.observeBrandPillConfig().first() !=
-                            com.lihan.kardo.core.domain.WidgetBrandPillConfig()
+                            com.lihan.kardo.core.domain.WidgetBrandPillConfig() ||
+                            appIconRepository.observeAppIcon().first() != AppIcon.DEFAULT
 
                     val downgraded = if (!debugOverride && (wasCachedSupporter || hasNonDefaultAppearance)) {
                         setCachedSupporter(false)
                         themePreferencesRepository.setThemePack(AppThemePack.CLASSIC)
                         widgetAppearancePreferencesRepository.resetToDefault()
+                        appIconRepository.resetToDefault()
                         true
                     } else {
                         false
@@ -230,6 +235,7 @@ class PlayBillingSupporterRepository internal constructor(
             if (!cachedSupporter) {
                 themePreferencesRepository.setThemePack(AppThemePack.CLASSIC)
                 widgetAppearancePreferencesRepository.resetToDefault()
+                appIconRepository.resetToDefault()
             }
         }
     }

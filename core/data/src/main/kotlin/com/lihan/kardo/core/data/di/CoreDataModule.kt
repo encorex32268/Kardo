@@ -47,6 +47,7 @@ val coreDataModule = module {
             billingGateway = get(),
             themePreferencesRepository = get(),
             widgetAppearancePreferencesRepository = get(),
+            appIconRepository = get(),
             appBuildInfo = get()
         )
     } bind SupporterRepository::class

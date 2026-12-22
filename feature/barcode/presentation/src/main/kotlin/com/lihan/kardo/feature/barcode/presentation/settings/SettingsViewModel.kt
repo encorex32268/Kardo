@@ -3,6 +3,8 @@ package com.lihan.kardo.feature.barcode.presentation.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lihan.kardo.core.domain.AppBuildInfo
+import com.lihan.kardo.core.domain.AppIcon
+import com.lihan.kardo.core.domain.AppIconRepository
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.SupporterError
 import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val themePreferencesRepository: ThemePreferencesRepository,
     private val widgetAppearancePreferencesRepository: WidgetAppearancePreferencesRepository,
+    private val appIconRepository: AppIconRepository,
     private val supporterRepository: SupporterRepository,
     private val widgetSyncNotifier: WidgetSyncNotifier,
     private val appBuildInfo: AppBuildInfo
@@ -50,18 +53,38 @@ class SettingsViewModel(
         }
     }
 
-    val state = combine(
+    private data class AppearanceSnapshot(
+        val themeMode: ThemeMode,
+        val themePack: AppThemePack,
+        val pillConfig: WidgetBrandPillConfig,
+        val appIcon: AppIcon
+    )
+
+    private val appearanceState = combine(
         themePreferencesRepository.observeThemeMode(),
         themePreferencesRepository.observeThemePack(),
         widgetAppearancePreferencesRepository.observeBrandPillConfig(),
-        supporterRepository.observeEntitlement(),
-        activeSheet
-    ) { themeMode, themePack, pillConfig, entitlement, sheet ->
-        SettingsState(
+        appIconRepository.observeAppIcon()
+    ) { themeMode, themePack, pillConfig, appIcon ->
+        AppearanceSnapshot(
             themeMode = themeMode,
             themePack = themePack,
-            showBrandPill = pillConfig.showBrandPill,
-            brandPillText = pillConfig.customText,
+            pillConfig = pillConfig,
+            appIcon = appIcon
+        )
+    }
+
+    val state = combine(
+        appearanceState,
+        supporterRepository.observeEntitlement(),
+        activeSheet
+    ) { appearance, entitlement, sheet ->
+        SettingsState(
+            themeMode = appearance.themeMode,
+            themePack = appearance.themePack,
+            showBrandPill = appearance.pillConfig.showBrandPill,
+            brandPillText = appearance.pillConfig.customText,
+            appIcon = appearance.appIcon,
             isSupporter = entitlement.isSupporter,
             localizedPrice = entitlement.localizedPrice,
             purchaseState = entitlement.purchaseState,
@@ -136,6 +159,15 @@ class SettingsViewModel(
                 viewModelScope.launch {
                     widgetAppearancePreferencesRepository.setBrandPillText(sanitized)
                     widgetSyncNotifier.notifyWidgetDataChanged()
+                }
+            }
+
+            is SettingsAction.OnSelectAppIcon -> {
+                if (!state.value.isSupporter || action.icon == state.value.appIcon) {
+                    return
+                }
+                viewModelScope.launch {
+                    appIconRepository.setAppIcon(action.icon)
                 }
             }
 

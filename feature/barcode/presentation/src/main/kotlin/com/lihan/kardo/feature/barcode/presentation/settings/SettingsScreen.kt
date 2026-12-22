@@ -4,11 +4,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,13 +60,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,12 +89,14 @@ import com.lihan.kardo.core.designsystem.component.KardoCardVariant
 import com.lihan.kardo.core.designsystem.component.KardoIconButton
 import com.lihan.kardo.core.designsystem.component.KardoTextField
 import com.lihan.kardo.core.designsystem.component.KardoTopAppBar
+import com.lihan.kardo.core.designsystem.icon.KardoAppIconPreviews
 import com.lihan.kardo.core.designsystem.icon.KardoIcons
 import com.lihan.kardo.core.designsystem.modifier.tactileBorderedSurface
 import com.lihan.kardo.core.designsystem.modifier.tactileShadow
 import com.lihan.kardo.core.designsystem.theme.KardoPalette
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
+import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.SupporterPurchaseState
 import com.lihan.kardo.core.domain.ThemeMode
@@ -154,6 +166,12 @@ fun SettingsScreen(
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
     val typography = KardoTheme.typography
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val clearFocusAndHideKeyboard: () -> Unit = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
     val systemDark = isSystemInDarkTheme()
     val isDarkTheme = when (state.themeMode) {
         ThemeMode.SYSTEM -> systemDark
@@ -193,7 +211,10 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+                .consumeWindowInsets(innerPadding)
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { clearFocusAndHideKeyboard() })
+                },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
@@ -212,28 +233,54 @@ fun SettingsScreen(
                 ) {
                     SupporterCard(
                         state = state,
-                        onAction = onAction
+                        onAction = { action ->
+                            clearFocusAndHideKeyboard()
+                            onAction(action)
+                        }
                     )
 
                     ThemePackSectionCard(
                         selectedThemePack = state.themePack,
                         isSupporter = state.isSupporter,
-                        onSelectThemePack = { onAction(SettingsAction.OnSelectThemePack(it)) }
+                        onSelectThemePack = {
+                            clearFocusAndHideKeyboard()
+                            onAction(SettingsAction.OnSelectThemePack(it))
+                        }
                     )
 
                     BrandPillSectionCard(
                         showBrandPill = state.showBrandPill,
                         brandPillText = state.brandPillText,
                         isSupporter = state.isSupporter,
-                        onToggleShowBrandPill = { onAction(SettingsAction.OnToggleShowBrandPill(it)) },
+                        onToggleShowBrandPill = {
+                            clearFocusAndHideKeyboard()
+                            onAction(SettingsAction.OnToggleShowBrandPill(it))
+                        },
                         onBrandPillTextChange = { onAction(SettingsAction.OnBrandPillTextChange(it)) },
-                        onLockedClick = { onAction(SettingsAction.OnOpenSupporterSheet) }
+                        onDone = clearFocusAndHideKeyboard,
+                        onLockedClick = {
+                            clearFocusAndHideKeyboard()
+                            onAction(SettingsAction.OnOpenSupporterSheet)
+                        }
                     )
+
+                    if (state.isSupporter) {
+                        AppIconSectionCard(
+                            selectedAppIcon = state.appIcon,
+                            onSelectAppIcon = {
+                                clearFocusAndHideKeyboard()
+                                onAction(SettingsAction.OnSelectAppIcon(it))
+                            }
+                        )
+                    }
 
                     if (state.isDebugBuild) {
                         DebugSupporterCard(
                             isDebugOverrideEnabled = state.isDebugOverrideEnabled,
-                            onToggle = { onAction(SettingsAction.OnToggleDebugSupporter(it)) }
+                            onToggle = {
+                                clearFocusAndHideKeyboard()
+                                onAction(SettingsAction.OnToggleDebugSupporter(it))
+                            }
                         )
                     }
                 }
@@ -457,7 +504,8 @@ private fun BrandPillSectionCard(
     isSupporter: Boolean,
     onToggleShowBrandPill: (Boolean) -> Unit,
     onBrandPillTextChange: (String) -> Unit,
-    onLockedClick: () -> Unit
+    onLockedClick: () -> Unit,
+    onDone: () -> Unit = {}
 ) {
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
@@ -549,6 +597,8 @@ private fun BrandPillSectionCard(
                         enabled = isSupporter && showBrandPill,
                         singleLine = true,
                         isMono = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { onDone() }),
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (!isSupporter) {
@@ -566,6 +616,135 @@ private fun BrandPillSectionCard(
                 )
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppIconSectionCard(
+    selectedAppIcon: AppIcon,
+    onSelectAppIcon: (AppIcon) -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    KardoCard(
+        variant = KardoCardVariant.FormBlock,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.md)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_app_icon_section_title),
+                style = typography.sectionTitle,
+                color = colors.textPrimary
+            )
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.md)
+            ) {
+                AppIcon.entries.forEach { icon ->
+                    AppIconOptionTile(
+                        icon = icon,
+                        isSelected = icon == selectedAppIcon,
+                        onClick = { onSelectAppIcon(icon) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIconOptionTile(
+    icon: AppIcon,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+    val elevation = KardoTheme.elevation
+    val tileShape = RoundedCornerShape(14.dp)
+    val label = stringResource(icon.labelRes())
+
+    Column(
+        modifier = modifier
+            .width(64.dp)
+            .semantics { selected = isSelected }
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+    ) {
+        Box(modifier = Modifier.size(56.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (isSelected) {
+                            Modifier.tactileShadow(
+                                offset = elevation.control,
+                                shape = tileShape,
+                                color = colors.shadow
+                            )
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .clip(tileShape)
+                    .border(
+                        width = if (isSelected) 2.5.dp else 1.5.dp,
+                        color = if (isSelected) colors.accentPrimary else colors.border,
+                        shape = tileShape
+                    )
+            ) {
+                Image(
+                    painter = painterResource(icon.previewDrawableRes()),
+                    contentDescription = label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 3.dp, y = 3.dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(colors.accentPrimary)
+                        .border(1.5.dp, colors.border, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = KardoIcons.Check,
+                        contentDescription = null,
+                        tint = colors.textOnCandy,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = label,
+            style = typography.listSub.copy(
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+            ),
+            color = if (isSelected) colors.textPrimary else colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -1029,6 +1208,32 @@ private fun AppThemePack.labelRes(): Int {
     }
 }
 
+@DrawableRes
+private fun AppIcon.previewDrawableRes(): Int {
+    return when (this) {
+        AppIcon.DEFAULT -> KardoAppIconPreviews.Default
+        AppIcon.CHAMPAGNE -> KardoAppIconPreviews.Champagne
+        AppIcon.MIDNIGHT -> KardoAppIconPreviews.Midnight
+        AppIcon.NOIR_GOLD -> KardoAppIconPreviews.NoirGold
+        AppIcon.PIXEL -> KardoAppIconPreviews.Pixel
+        AppIcon.STEALTH -> KardoAppIconPreviews.Stealth
+        AppIcon.SUPPORTER -> KardoAppIconPreviews.Supporter
+    }
+}
+
+@StringRes
+private fun AppIcon.labelRes(): Int {
+    return when (this) {
+        AppIcon.DEFAULT -> R.string.app_icon_default
+        AppIcon.CHAMPAGNE -> R.string.app_icon_champagne
+        AppIcon.MIDNIGHT -> R.string.app_icon_midnight
+        AppIcon.NOIR_GOLD -> R.string.app_icon_noir_gold
+        AppIcon.PIXEL -> R.string.app_icon_pixel
+        AppIcon.STEALTH -> R.string.app_icon_stealth
+        AppIcon.SUPPORTER -> R.string.app_icon_supporter
+    }
+}
+
 private tailrec fun Context.findActivity(): Activity? {
     return when (this) {
         is Activity -> this
@@ -1047,6 +1252,26 @@ private fun SettingsLockedLightPreview() {
                 localizedPrice = "NT$90",
                 appVersionName = "1.0.4",
                 isDebugBuild = true
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Settings Unlocked Light", showBackground = true)
+@Composable
+private fun SettingsUnlockedLightPreview() {
+    KardoTheme(darkTheme = false) {
+        SettingsScreen(
+            state = SettingsState(
+                themeMode = ThemeMode.LIGHT,
+                themePack = AppThemePack.CLASSIC,
+                appIcon = AppIcon.CHAMPAGNE,
+                isSupporter = true,
+                showBrandPill = true,
+                brandPillText = "MY CARD",
+                appVersionName = "1.0.4",
+                isDebugBuild = false
             ),
             onAction = {}
         )

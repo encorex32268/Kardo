@@ -1,6 +1,7 @@
 package com.lihan.kardo.feature.barcode.presentation.settings
 
 import androidx.compose.runtime.Immutable
+import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.SupporterError
 import com.lihan.kardo.core.domain.SupporterPurchaseState
@@ -13,6 +14,7 @@ data class SettingsState(
     val themePack: AppThemePack = AppThemePack.CLASSIC,
     val showBrandPill: Boolean = true,
     val brandPillText: String = "",
+    val appIcon: AppIcon = AppIcon.DEFAULT,
     val isSupporter: Boolean = false,
     val localizedPrice: String? = null,
     val purchaseState: SupporterPurchaseState = SupporterPurchaseState.IDLE,
@@ -31,6 +33,7 @@ sealed interface SettingsAction {
     data class OnSelectThemePack(val pack: AppThemePack) : SettingsAction
     data class OnToggleShowBrandPill(val show: Boolean) : SettingsAction
     data class OnBrandPillTextChange(val text: String) : SettingsAction
+    data class OnSelectAppIcon(val icon: AppIcon) : SettingsAction
     data object OnOpenSupporterSheet : SettingsAction
     data object OnDismissSupporterSheet : SettingsAction
     data object OnOpenDeveloperNoteSheet : SettingsAction

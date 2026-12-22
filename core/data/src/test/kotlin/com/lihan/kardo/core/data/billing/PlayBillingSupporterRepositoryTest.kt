@@ -14,6 +14,8 @@ import assertk.assertions.isTrue
 import com.lihan.kardo.core.data.repository.DataStoreThemePreferencesRepository
 import com.lihan.kardo.core.data.repository.DataStoreWidgetAppearancePreferencesRepository
 import com.lihan.kardo.core.domain.AppBuildInfo
+import com.lihan.kardo.core.domain.AppIcon
+import com.lihan.kardo.core.domain.AppIconRepository
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.SupporterError
 import com.lihan.kardo.core.domain.SupporterProductIds
@@ -39,6 +41,20 @@ private class InMemoryPreferencesDataStore(
         val updated = transform(state.value)
         state.value = updated
         return updated
+    }
+}
+
+private class FakeAppIconRepository(
+    initialIcon: AppIcon = AppIcon.DEFAULT
+) : AppIconRepository {
+    private val state = MutableStateFlow(initialIcon)
+    override fun observeAppIcon(): Flow<AppIcon> = state
+    override suspend fun setAppIcon(icon: AppIcon) {
+        state.value = icon
+    }
+
+    override suspend fun resetToDefault() {
+        state.value = AppIcon.DEFAULT
     }
 }
 
@@ -89,11 +105,13 @@ class PlayBillingSupporterRepositoryTest {
         val gateway = FakePlayBillingGateway().apply {
             queryStatus = BillingQueryStatus.UNAVAILABLE
         }
+        val appIconRepo = FakeAppIconRepository(initialIcon = AppIcon.MIDNIGHT)
         val repo = PlayBillingSupporterRepository(
             dataStore = supporterStore,
             billingGateway = gateway,
             themePreferencesRepository = themePrefs,
             widgetAppearancePreferencesRepository = widgetPrefs,
+            appIconRepository = appIconRepo,
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )
@@ -103,6 +121,7 @@ class PlayBillingSupporterRepositoryTest {
         assertThat(repo.observeEntitlement().first().isSupporter).isTrue()
         assertThat(themePrefs.observeThemePack().first()).isEqualTo(AppThemePack.CYBER_POP)
         assertThat(widgetPrefs.observeBrandPillConfig().first().customText).isEqualTo("VIP")
+        assertThat(appIconRepo.observeAppIcon().first()).isEqualTo(AppIcon.MIDNIGHT)
     }
 
     @Test
@@ -123,11 +142,13 @@ class PlayBillingSupporterRepositoryTest {
             queryStatus = BillingQueryStatus.OK
             purchases = emptyList()
         }
+        val appIconRepo = FakeAppIconRepository(initialIcon = AppIcon.NOIR_GOLD)
         val repo = PlayBillingSupporterRepository(
             dataStore = supporterStore,
             billingGateway = gateway,
             themePreferencesRepository = themePrefs,
             widgetAppearancePreferencesRepository = widgetPrefs,
+            appIconRepository = appIconRepo,
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )
@@ -137,6 +158,7 @@ class PlayBillingSupporterRepositoryTest {
         assertThat(repo.observeEntitlement().first().isSupporter).isFalse()
         assertThat(themePrefs.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
         assertThat(widgetPrefs.observeBrandPillConfig().first()).isEqualTo(WidgetBrandPillConfig())
+        assertThat(appIconRepo.observeAppIcon().first()).isEqualTo(AppIcon.DEFAULT)
     }
 
     @Test
@@ -151,6 +173,7 @@ class PlayBillingSupporterRepositoryTest {
             billingGateway = gateway,
             themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
             widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appIconRepository = FakeAppIconRepository(),
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )
@@ -204,6 +227,7 @@ class PlayBillingSupporterRepositoryTest {
             billingGateway = FakePlayBillingGateway(),
             themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
             widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appIconRepository = FakeAppIconRepository(),
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = true),
             scope = backgroundScope
         )
@@ -217,6 +241,7 @@ class PlayBillingSupporterRepositoryTest {
             billingGateway = FakePlayBillingGateway(),
             themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
             widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appIconRepository = FakeAppIconRepository(),
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )
@@ -232,6 +257,7 @@ class PlayBillingSupporterRepositoryTest {
         val appearanceStore = InMemoryPreferencesDataStore()
         val themePrefs = DataStoreThemePreferencesRepository(appearanceStore)
         val widgetPrefs = DataStoreWidgetAppearancePreferencesRepository(appearanceStore)
+        val appIconRepo = FakeAppIconRepository()
         val repo = PlayBillingSupporterRepository(
             dataStore = InMemoryPreferencesDataStore(),
             billingGateway = FakePlayBillingGateway().apply {
@@ -239,6 +265,7 @@ class PlayBillingSupporterRepositoryTest {
             },
             themePreferencesRepository = themePrefs,
             widgetAppearancePreferencesRepository = widgetPrefs,
+            appIconRepository = appIconRepo,
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = true),
             scope = backgroundScope
         )
@@ -247,11 +274,13 @@ class PlayBillingSupporterRepositoryTest {
         themePrefs.setThemePack(AppThemePack.BERRY_SODA)
         widgetPrefs.setShowBrandPill(false)
         widgetPrefs.setBrandPillText("CUSTOM")
+        appIconRepo.setAppIcon(AppIcon.PIXEL)
 
         repo.setDebugSupporterOverride(false)
         assertThat(repo.observeEntitlement().first().isSupporter).isFalse()
         assertThat(themePrefs.observeThemePack().first()).isEqualTo(AppThemePack.CLASSIC)
         assertThat(widgetPrefs.observeBrandPillConfig().first()).isEqualTo(WidgetBrandPillConfig())
+        assertThat(appIconRepo.observeAppIcon().first()).isEqualTo(AppIcon.DEFAULT)
     }
 
     @Test
@@ -275,6 +304,7 @@ class PlayBillingSupporterRepositoryTest {
             billingGateway = gateway,
             themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
             widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appIconRepository = FakeAppIconRepository(),
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )
@@ -302,6 +332,7 @@ class PlayBillingSupporterRepositoryTest {
             billingGateway = gateway,
             themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
             widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appIconRepository = FakeAppIconRepository(),
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )
@@ -337,6 +368,7 @@ class PlayBillingSupporterRepositoryTest {
             billingGateway = throwingGateway,
             themePreferencesRepository = DataStoreThemePreferencesRepository(appearanceStore),
             widgetAppearancePreferencesRepository = DataStoreWidgetAppearancePreferencesRepository(appearanceStore),
+            appIconRepository = FakeAppIconRepository(),
             appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = false),
             scope = backgroundScope
         )

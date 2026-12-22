@@ -45,6 +45,14 @@
     <string name="settings_pill_text_label">自訂膠囊文字</string>
     <string name="settings_pill_text_placeholder">KARDO（留白顯示預設）</string>
     <string name="settings_pill_text_hint">最多 16 字元，小工具高度過矮時仍會自動隱藏</string>
+    <string name="settings_app_icon_section_title">應用程式圖示</string>
+    <string name="app_icon_default">經典</string>
+    <string name="app_icon_champagne">香檳</string>
+    <string name="app_icon_midnight">午夜</string>
+    <string name="app_icon_noir_gold">黑金</string>
+    <string name="app_icon_pixel">像素</string>
+    <string name="app_icon_stealth">隱匿</string>
+    <string name="app_icon_supporter">贊助金</string>
     <string name="settings_version_label">版本 %1$s</string>
     <string name="settings_debug_section_title">Debug 測試工具</string>
     <string name="settings_debug_supporter_label">模擬已贊助</string>
