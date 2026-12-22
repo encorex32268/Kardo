@@ -60,9 +60,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -272,6 +276,20 @@ fun SettingsScreen(
             }
         }
     }
+
+    if (state.isDeveloperNoteSheetVisible) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { onAction(SettingsAction.OnDismissDeveloperNoteSheet) },
+            sheetState = sheetState,
+            containerColor = colors.surfaceCanvas,
+            contentColor = colors.textPrimary
+        ) {
+            DeveloperNoteSheetContent(
+                onDismissClick = { onAction(SettingsAction.OnDismissDeveloperNoteSheet) }
+            )
+        }
+    }
 }
 
 @Composable
@@ -286,11 +304,6 @@ private fun SupporterCard(
 
     KardoCard(
         variant = if (state.isSupporter) KardoCardVariant.DeckNote else KardoCardVariant.FormBlock,
-        onClick = if (!state.isSupporter) {
-            { onAction(SettingsAction.OnOpenSupporterSheet) }
-        } else {
-            null
-        },
         modifier = Modifier.fillMaxWidth()
     ) {
         val titleColor = if (state.isSupporter) colors.textOnCandy else colors.textPrimary
@@ -348,6 +361,8 @@ private fun SupporterCard(
                                 borderWidth = KardoTheme.borderWidth.thin,
                                 shape = shapes.pill
                             )
+                            .clip(shapes.pill)
+                            .clickable(onClick = { onAction(SettingsAction.OnOpenSupporterSheet) })
                             .padding(horizontal = spacing.md, vertical = spacing.xs)
                     ) {
                         Text(
@@ -358,7 +373,6 @@ private fun SupporterCard(
                         )
                     }
                 } else {
-                    val isLoading = state.purchaseState == SupporterPurchaseState.LOADING
                     Box(
                         modifier = Modifier
                             .tactileBorderedSurface(
@@ -368,36 +382,15 @@ private fun SupporterCard(
                                 shape = shapes.pill
                             )
                             .clip(shapes.pill)
-                            .clickable(
-                                enabled = !isLoading,
-                                onClick = { onAction(SettingsAction.OnRestorePurchaseClick) }
-                            )
+                            .clickable(onClick = { onAction(SettingsAction.OnOpenDeveloperNoteSheet) })
                             .padding(horizontal = spacing.md, vertical = spacing.xs)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp),
-                                    strokeWidth = 2.dp,
-                                    color = KardoPalette.Zinc900
-                                )
-                            }
-                            Text(
-                                text = stringResource(
-                                    if (isLoading) {
-                                        R.string.settings_restore_purchase_loading
-                                    } else {
-                                        R.string.settings_restore_purchase
-                                    }
-                                ),
-                                style = typography.badge,
-                                color = KardoPalette.Zinc900,
-                                maxLines = 1
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.settings_developer_note_cta),
+                            style = typography.badge,
+                            color = KardoPalette.Zinc900,
+                            maxLines = 1
+                        )
                     }
                 }
             }
@@ -715,13 +708,6 @@ private fun SupporterUnlockSheetContent(
 
         Spacer(modifier = Modifier.height(spacing.sm))
 
-        Text(
-            text = stringResource(R.string.supporter_sheet_reassurance),
-            style = typography.listSub,
-            color = colors.textSecondary,
-            textAlign = TextAlign.Center
-        )
-
         val isLoading = purchaseState == SupporterPurchaseState.LOADING
         TextButton(
             onClick = onRestoreClick,
@@ -737,19 +723,113 @@ private fun SupporterUnlockSheetContent(
                         strokeWidth = 2.dp,
                         color = colors.textSecondary
                     )
+                    Text(
+                        text = stringResource(R.string.settings_restore_purchase_loading),
+                        style = typography.cardLabel,
+                        color = colors.textSecondary
+                    )
+                } else {
+                    val restoreQuestion = stringResource(R.string.supporter_sheet_restore_question)
+                    val restoreAction = stringResource(R.string.settings_restore_purchase)
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    color = colors.textSecondary,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            ) {
+                                append(restoreQuestion)
+                                append(" ")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    color = colors.textPrimary,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    textDecoration = TextDecoration.Underline
+                                )
+                            ) {
+                                append(restoreAction)
+                            }
+                        },
+                        style = typography.cardLabel
+                    )
                 }
-                Text(
-                    text = stringResource(
-                        if (isLoading) {
-                            R.string.settings_restore_purchase_loading
-                        } else {
-                            R.string.settings_restore_purchase
-                        }
-                    ),
-                    style = typography.listSub,
-                    color = colors.textSecondary
-                )
             }
+        }
+    }
+}
+
+@Composable
+private fun DeveloperNoteSheetContent(
+    onDismissClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+    val shapes = KardoTheme.shapes
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = spacing.xl)
+            .padding(top = spacing.sm, bottom = spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        KardoAppIconBadge(size = 64.dp)
+
+        Spacer(modifier = Modifier.height(spacing.lg))
+
+        Box(
+            modifier = Modifier
+                .tactileBorderedSurface(
+                    containerColor = colors.accentPrimary,
+                    borderColor = colors.border,
+                    borderWidth = KardoTheme.borderWidth.thin,
+                    shape = shapes.pill
+                )
+                .padding(horizontal = spacing.md, vertical = spacing.xs)
+        ) {
+            Text(
+                text = stringResource(R.string.developer_note_badge),
+                style = typography.badge,
+                color = colors.textOnCandy
+            )
+        }
+
+        Spacer(modifier = Modifier.height(spacing.md))
+
+        Text(
+            text = stringResource(R.string.developer_note_title),
+            style = typography.pageTitle,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(spacing.md))
+
+        KardoCard(
+            variant = KardoCardVariant.FormBlock,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.developer_note_message),
+                style = typography.bodyLead,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(spacing.xl))
+
+        KardoButton(
+            onClick = onDismissClick,
+            variant = KardoButtonVariant.Primary,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(text = stringResource(R.string.developer_note_close_cta))
         }
     }
 }
@@ -1020,6 +1100,26 @@ private fun SupporterSheetDarkPreview() {
                 onPurchaseClick = {},
                 onRestoreClick = {}
             )
+        }
+    }
+}
+
+@Preview(name = "Developer Note Sheet Light", showBackground = true)
+@Composable
+private fun DeveloperNoteSheetLightPreview() {
+    KardoTheme(darkTheme = false) {
+        Surface(color = KardoTheme.colors.surfaceCanvas) {
+            DeveloperNoteSheetContent(onDismissClick = {})
+        }
+    }
+}
+
+@Preview(name = "Developer Note Sheet Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun DeveloperNoteSheetDarkPreview() {
+    KardoTheme(darkTheme = true) {
+        Surface(color = KardoTheme.colors.surfaceCanvas) {
+            DeveloperNoteSheetContent(onDismissClick = {})
         }
     }
 }

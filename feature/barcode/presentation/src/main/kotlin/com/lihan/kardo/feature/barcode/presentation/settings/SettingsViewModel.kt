@@ -31,7 +31,13 @@ class SettingsViewModel(
     private val appBuildInfo: AppBuildInfo
 ) : ViewModel() {
 
-    private val isSupporterSheetVisible = MutableStateFlow(false)
+    private enum class ActiveSettingsSheet {
+        NONE,
+        SUPPORTER_UNLOCK,
+        DEVELOPER_NOTE
+    }
+
+    private val activeSheet = MutableStateFlow(ActiveSettingsSheet.NONE)
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
@@ -49,8 +55,8 @@ class SettingsViewModel(
         themePreferencesRepository.observeThemePack(),
         widgetAppearancePreferencesRepository.observeBrandPillConfig(),
         supporterRepository.observeEntitlement(),
-        isSupporterSheetVisible
-    ) { themeMode, themePack, pillConfig, entitlement, sheetVisible ->
+        activeSheet
+    ) { themeMode, themePack, pillConfig, entitlement, sheet ->
         SettingsState(
             themeMode = themeMode,
             themePack = themePack,
@@ -61,7 +67,8 @@ class SettingsViewModel(
             purchaseState = entitlement.purchaseState,
             supporterError = entitlement.error,
             isDebugOverrideEnabled = entitlement.isDebugOverrideEnabled,
-            isSupporterSheetVisible = sheetVisible && !entitlement.isSupporter,
+            isSupporterSheetVisible = sheet == ActiveSettingsSheet.SUPPORTER_UNLOCK && !entitlement.isSupporter,
+            isDeveloperNoteSheetVisible = sheet == ActiveSettingsSheet.DEVELOPER_NOTE && entitlement.isSupporter,
             appVersionName = appBuildInfo.versionName,
             isDebugBuild = appBuildInfo.isDebug
         )
@@ -100,7 +107,7 @@ class SettingsViewModel(
             is SettingsAction.OnSelectThemePack -> {
                 val current = state.value
                 if (action.pack != AppThemePack.CLASSIC && !current.isSupporter) {
-                    isSupporterSheetVisible.value = true
+                    activeSheet.value = ActiveSettingsSheet.SUPPORTER_UNLOCK
                     return
                 }
                 viewModelScope.launch {
@@ -111,7 +118,7 @@ class SettingsViewModel(
 
             is SettingsAction.OnToggleShowBrandPill -> {
                 if (!state.value.isSupporter) {
-                    isSupporterSheetVisible.value = true
+                    activeSheet.value = ActiveSettingsSheet.SUPPORTER_UNLOCK
                     return
                 }
                 viewModelScope.launch {
@@ -122,7 +129,7 @@ class SettingsViewModel(
 
             is SettingsAction.OnBrandPillTextChange -> {
                 if (!state.value.isSupporter) {
-                    isSupporterSheetVisible.value = true
+                    activeSheet.value = ActiveSettingsSheet.SUPPORTER_UNLOCK
                     return
                 }
                 val sanitized = WidgetBrandPillConfig.sanitize(action.text)
@@ -133,12 +140,22 @@ class SettingsViewModel(
             }
 
             SettingsAction.OnOpenSupporterSheet -> {
-                isSupporterSheetVisible.value = true
+                activeSheet.value = ActiveSettingsSheet.SUPPORTER_UNLOCK
             }
 
             SettingsAction.OnDismissSupporterSheet -> {
-                isSupporterSheetVisible.value = false
+                activeSheet.value = ActiveSettingsSheet.NONE
                 supporterRepository.clearError()
+            }
+
+            SettingsAction.OnOpenDeveloperNoteSheet -> {
+                if (state.value.isSupporter) {
+                    activeSheet.value = ActiveSettingsSheet.DEVELOPER_NOTE
+                }
+            }
+
+            SettingsAction.OnDismissDeveloperNoteSheet -> {
+                activeSheet.value = ActiveSettingsSheet.NONE
             }
 
             SettingsAction.OnPurchaseSupporterClick -> {
@@ -152,7 +169,7 @@ class SettingsViewModel(
                     val outcome = supporterRepository.refreshEntitlement(isUserInitiated = true)
                     val message = when (outcome) {
                         SupporterRefreshOutcome.Owned -> {
-                            isSupporterSheetVisible.value = false
+                            activeSheet.value = ActiveSettingsSheet.NONE
                             widgetSyncNotifier.notifyWidgetDataChanged()
                             UiText.StringResource(R.string.supporter_message_restored)
                         }

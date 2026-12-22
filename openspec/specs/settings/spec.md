@@ -17,6 +17,17 @@
 - **WHEN** 應用程式以 `BuildConfig.DEBUG == false` 的 Release 模式建置並開啟 `SettingsScreen` 時
 - **THEN** 畫面僅顯示贊助解鎖卡片、外觀設定、小工具頂部膠囊自訂與 App 版本號，不顯示模擬已贊助開關
 
+### Requirement: 贊助卡片雙態與開發者感謝彈窗
+`SettingsScreen` 的贊助卡片 SHALL 依解鎖狀態呈現不同操作：未贊助時點擊開啟贊助解鎖彈窗（內含低調的「恢復購買」文字按鈕）；已贊助時隱藏「恢復購買」，並顯示「來自開發者的一句話」入口，點擊後開啟 `★ KARDO SUPPORTER` 已解鎖感謝 `ModalBottomSheet`。
+
+#### Scenario: 未贊助時於贊助解鎖彈窗顯示恢復購買入口
+- **WHEN** 未解鎖贊助的使用者點擊設定頁贊助卡片或任一鎖定功能開啟贊助解鎖彈窗時
+- **THEN** 彈窗於購買主按鈕下方顯示低調的「恢復購買」文字按鈕，點擊後主動向 Google Play 查驗並同步解鎖狀態
+
+#### Scenario: 已贊助時隱藏恢復購買並提供開發者感謝彈窗
+- **WHEN** 使用者已取得贊助資格（透過購買或恢復購買）並點擊設定頁贊助卡片或「來自開發者的一句話」按鈕時
+- **THEN** 贊助卡片不顯示「恢復購買」，並開啟顯示 `★ KARDO SUPPORTER`、`已解鎖` 與簡潔感謝文案的 `ModalBottomSheet`
+
 ### Requirement: 深淺色三段模式切換
 `SettingsScreen` SHALL 提供「跟隨系統（`ThemeMode.SYSTEM`）」、「淺色（`ThemeMode.LIGHT`）」、「深色（`ThemeMode.DARK`）」三段切換控制項，切換後即時更新 App 與桌面小工具。
 

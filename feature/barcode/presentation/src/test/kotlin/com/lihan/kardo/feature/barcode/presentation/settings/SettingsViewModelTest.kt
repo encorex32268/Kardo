@@ -228,4 +228,45 @@ class SettingsViewModelTest {
         viewModel.onPurchaseLaunchResult(SupporterPurchaseLaunchResult.Unavailable)
         assertThat(viewModel.events.first() is SettingsEvent.ShowMessage).isTrue()
     }
+
+    @Test
+    fun `supporter can open and dismiss developer note sheet`() = runTest {
+        val viewModel = createViewModel(
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = true))
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.isDeveloperNoteSheetVisible).isFalse()
+
+        viewModel.onAction(SettingsAction.OnOpenDeveloperNoteSheet)
+        assertThat(viewModel.state.value.isDeveloperNoteSheetVisible).isTrue()
+
+        viewModel.onAction(SettingsAction.OnDismissDeveloperNoteSheet)
+        assertThat(viewModel.state.value.isDeveloperNoteSheetVisible).isFalse()
+    }
+
+    @Test
+    fun `developer note sheet stays hidden for non-supporter and closes on downgrade`() = runTest {
+        val nonSupporterVm = createViewModel(
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = false))
+        )
+        backgroundScope.launch(testDispatcher) { nonSupporterVm.state.collect {} }
+
+        nonSupporterVm.onAction(SettingsAction.OnOpenDeveloperNoteSheet)
+        assertThat(nonSupporterVm.state.value.isDeveloperNoteSheetVisible).isFalse()
+
+        val debugRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = true, isDebugOverrideEnabled = true))
+        val supporterVm = createViewModel(
+            supporterRepo = debugRepo,
+            isDebug = true
+        )
+        backgroundScope.launch(testDispatcher) { supporterVm.state.collect {} }
+
+        supporterVm.onAction(SettingsAction.OnOpenDeveloperNoteSheet)
+        assertThat(supporterVm.state.value.isDeveloperNoteSheetVisible).isTrue()
+
+        supporterVm.onAction(SettingsAction.OnToggleDebugSupporter(false))
+        assertThat(supporterVm.state.value.isSupporter).isFalse()
+        assertThat(supporterVm.state.value.isDeveloperNoteSheetVisible).isFalse()
+    }
 }

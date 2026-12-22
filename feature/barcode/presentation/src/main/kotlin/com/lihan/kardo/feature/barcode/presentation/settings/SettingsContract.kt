@@ -19,6 +19,7 @@ data class SettingsState(
     val supporterError: SupporterError? = null,
     val isDebugOverrideEnabled: Boolean = false,
     val isSupporterSheetVisible: Boolean = false,
+    val isDeveloperNoteSheetVisible: Boolean = false,
     val appVersionName: String = "",
     val isDebugBuild: Boolean = false
 )
@@ -32,6 +33,8 @@ sealed interface SettingsAction {
     data class OnBrandPillTextChange(val text: String) : SettingsAction
     data object OnOpenSupporterSheet : SettingsAction
     data object OnDismissSupporterSheet : SettingsAction
+    data object OnOpenDeveloperNoteSheet : SettingsAction
+    data object OnDismissDeveloperNoteSheet : SettingsAction
     data object OnPurchaseSupporterClick : SettingsAction
     data object OnRestorePurchaseClick : SettingsAction
     data class OnToggleDebugSupporter(val enabled: Boolean) : SettingsAction
