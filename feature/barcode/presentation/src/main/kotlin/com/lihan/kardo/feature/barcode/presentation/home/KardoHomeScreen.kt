@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +42,7 @@ import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
 import com.lihan.kardo.core.presentation.ObserveAsEvents
+import com.lihan.kardo.feature.barcode.presentation.KardoTestTags
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxBarcodeCardWidth
@@ -123,12 +125,15 @@ fun KardoHomeScreen(
                             modules = state.activeBarcodeModules,
                             showBrandPill = state.showBrandPill,
                             brandPillText = state.brandPillText,
-                            onClick = { onAction(KardoHomeAction.OnBarcodeClick) }
+                            onClick = { onAction(KardoHomeAction.OnBarcodeClick) },
+                            modifier = Modifier.testTag(KardoTestTags.HOME_BARCODE_CARD)
                         )
                     } else {
                         KardoCard(
                             variant = KardoCardVariant.BarcodeBox,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag(KardoTestTags.HOME_EMPTY_BOX)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -175,7 +180,9 @@ fun KardoHomeScreen(
 
                         KardoAddSlot(
                             onClick = { onAction(KardoHomeAction.OnAddSlotClick) },
-                            modifier = Modifier.padding(vertical = spacing.xs)
+                            modifier = Modifier
+                                .padding(vertical = spacing.xs)
+                                .testTag(KardoTestTags.HOME_ADD_SLOT)
                         )
                     }
                 }

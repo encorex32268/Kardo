@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
@@ -50,6 +51,7 @@ import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.presentation.KardoTestTags
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxBarcodeCardWidth
@@ -216,7 +218,9 @@ fun CreateEditScreen(
                         contentDescription = stringResource(R.string.action_save),
                         containerColor = colors.accentPrimary,
                         enabled = !state.isSaving,
-                        modifier = Modifier.padding(end = spacing.xs)
+                        modifier = Modifier
+                            .padding(end = spacing.xs)
+                            .testTag(KardoTestTags.CREATE_SAVE_BUTTON)
                     )
                 }
             )
@@ -300,7 +304,8 @@ fun CreateEditScreen(
                                     } else {
                                         R.string.badge_member_code128
                                     }
-                                )
+                                ),
+                                modifier = Modifier.testTag(KardoTestTags.CREATE_AUTO_DETECT_BADGE)
                             )
                         }
 
@@ -309,7 +314,8 @@ fun CreateEditScreen(
                             onValueChange = { onAction(CreateEditAction.OnTitleChange(it)) },
                             placeholder = stringResource(R.string.label_title_placeholder),
                             isError = state.titleError != null,
-                            errorMessage = state.titleError?.asString()
+                            errorMessage = state.titleError?.asString(),
+                            modifier = Modifier.testTag(KardoTestTags.CREATE_TITLE_FIELD)
                         )
 
                         KardoTextField(
@@ -318,7 +324,8 @@ fun CreateEditScreen(
                             placeholder = stringResource(R.string.label_code_placeholder),
                             isMono = true,
                             isError = state.codeError != null,
-                            errorMessage = state.codeError?.asString()
+                            errorMessage = state.codeError?.asString(),
+                            modifier = Modifier.testTag(KardoTestTags.CREATE_CODE_FIELD)
                         )
                     }
                 }

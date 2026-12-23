@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +45,7 @@ import com.lihan.kardo.core.designsystem.modifier.tactileBorderedSurface
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
+import com.lihan.kardo.feature.barcode.presentation.KardoTestTags
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
 import org.koin.androidx.compose.koinViewModel
@@ -114,7 +116,8 @@ fun KardoListScreen(
         floatingActionButton = {
             KardoFloatingActionButton(
                 onClick = { onAction(KardoListAction.OnAddClick) },
-                contentDescription = stringResource(R.string.cd_add_barcode)
+                contentDescription = stringResource(R.string.cd_add_barcode),
+                modifier = Modifier.testTag(KardoTestTags.LIST_ADD_FAB)
             )
         }
     ) { innerPadding ->
@@ -205,7 +208,9 @@ private fun KardoListRow(
     KardoCard(
         variant = KardoCardVariant.ListItem,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(KardoTestTags.listItem(item.code))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -254,7 +259,8 @@ private fun KardoListRow(
             KardoCheckbox(
                 checked = item.isSelectedForWidget,
                 onCheckedChange = onToggle,
-                enabled = checkboxEnabled
+                enabled = checkboxEnabled,
+                modifier = Modifier.testTag(KardoTestTags.listCheckbox(item.code))
             )
         }
     }
