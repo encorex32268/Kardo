@@ -104,7 +104,7 @@
 ## 5. 開發與驗證原則 (Development & Verification Conventions)
 
 1. **實作前對齊規格與設計**：撰寫 UI 或功能邏輯前，務必先確認 `KardoSpec.md` 與 `design/tactile-pop/DESIGN_SYSTEM.md`，確保版面配置、自動判斷規則、色彩與硬陰影規範完全一致。
-2. **Commit 前完整測試與建置驗證**：完成程式碼修改後、提交 commit 前，依序執行以下指令驗證建置與所有測試：
+2. **功能新增或修 Bug 後完整測試與建置驗證**：當新增功能或修復 Bug 完成後，依序執行以下指令驗證建置與所有測試：
    ```bash
    # 全部 Unit Test（含純 JVM 模組）
    ./gradlew testDebugUnitTest :core:domain:test :feature:barcode:domain:test
