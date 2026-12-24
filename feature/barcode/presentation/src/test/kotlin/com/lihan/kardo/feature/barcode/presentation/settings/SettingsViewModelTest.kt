@@ -8,6 +8,7 @@ import com.lihan.kardo.core.domain.AppBuildInfo
 import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppThemePack
 import com.lihan.kardo.core.domain.Result
+import com.lihan.kardo.core.domain.SupporterError
 import com.lihan.kardo.core.domain.SupporterEntitlement
 import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
 import com.lihan.kardo.core.domain.SupporterRefreshOutcome
@@ -432,5 +433,89 @@ class SettingsViewModelTest {
         val ioErrMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
         assertThat(ioErrMsg.id).isEqualTo(R.string.backup_error_io)
         assertThat(backupRepo.lastImportedRawJson).isNotNull()
+    }
+
+    @Test
+    fun `back click emits NavigateBack and purchase launch outcomes emit expected messages`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onAction(SettingsAction.OnBackClick)
+        assertThat(viewModel.events.first()).isEqualTo(SettingsEvent.NavigateBack)
+
+        viewModel.onPurchaseLaunchResult(SupporterPurchaseLaunchResult.AlreadyOwned)
+        val alreadyOwnedMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(alreadyOwnedMsg.id).isEqualTo(R.string.supporter_message_restored)
+
+        viewModel.onPurchaseLaunchResult(SupporterPurchaseLaunchResult.Error)
+        val errorMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(errorMsg.id).isEqualTo(R.string.supporter_message_purchase_failed)
+
+        // Launched should not emit any event; verify the next explicit event is received immediately.
+        viewModel.onPurchaseLaunchResult(SupporterPurchaseLaunchResult.Launched)
+        viewModel.onAction(SettingsAction.OnBackClick)
+        assertThat(viewModel.events.first()).isEqualTo(SettingsEvent.NavigateBack)
+    }
+
+    @Test
+    fun `restore purchase handles Pending and every SupporterError variant`() = runTest {
+        val supporterRepo = FakeSupporterRepository().apply {
+            refreshOutcome = SupporterRefreshOutcome.Pending
+        }
+        val viewModel = createViewModel(supporterRepo = supporterRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnRestorePurchaseClick)
+        val pendingMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(pendingMsg.id).isEqualTo(R.string.supporter_message_pending)
+
+        val expectedErrorMessages = mapOf(
+            SupporterError.BILLING_UNAVAILABLE to R.string.supporter_message_billing_unavailable,
+            SupporterError.PURCHASE_CANCELLED to R.string.supporter_message_purchase_cancelled,
+            SupporterError.PURCHASE_FAILED to R.string.supporter_message_purchase_failed,
+            SupporterError.ACKNOWLEDGE_FAILED to R.string.supporter_message_acknowledge_failed,
+            SupporterError.NO_PURCHASE_FOUND to R.string.supporter_message_not_found
+        )
+
+        SupporterError.entries.forEach { error ->
+            supporterRepo.refreshOutcome = SupporterRefreshOutcome.Error(error)
+            viewModel.onAction(SettingsAction.OnRestorePurchaseClick)
+            val errMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+            assertThat(errMsg.id, name = "error=$error").isEqualTo(expectedErrorMessages.getValue(error))
+        }
+    }
+
+    @Test
+    fun `stray OnExportWriteSuccess without pending payload resets busy state and emits zero count`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnExportWriteSuccess)
+
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        assertThat(viewModel.peekPendingExportJson()).isNull()
+        val msg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(msg.id).isEqualTo(R.string.backup_message_export_success)
+        assertThat(msg.args.toList()).isEqualTo(listOf<Any>(0))
+    }
+
+    @Test
+    fun `import all-skipped summary emits backup_message_import_none and clears busy state`() = runTest {
+        val backupRepo = FakeBarcodeBackupRepository(
+            importResult = Result.Success(
+                BarcodeImportSummary(importedCount = 0, skippedDuplicateCount = 2, skippedInvalidCount = 1)
+            )
+        )
+        val viewModel = createViewModel(backupRepo = backupRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnImportBackupClick)
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isTrue()
+        assertThat(viewModel.events.first()).isEqualTo(SettingsEvent.LaunchImportDocument)
+
+        viewModel.onAction(SettingsAction.OnImportContentLoaded("""{"schemaVersion":1,"barcodes":[]}"""))
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        val msg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(msg.id).isEqualTo(R.string.backup_message_import_none)
+        assertThat(msg.args.toList()).isEqualTo(listOf<Any>(2, 1))
     }
 }

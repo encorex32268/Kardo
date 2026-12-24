@@ -15,6 +15,10 @@ class FakeBarcodeRepository(
 ) : BarcodeRepository {
     private val itemsFlow = MutableStateFlow(initialItems)
 
+    var getByIdError: DataError.Local? = null
+    var upsertError: DataError.Local? = null
+    var deleteError: DataError.Local? = null
+
     val currentItems: List<BarcodeItem>
         get() = itemsFlow.value
 
@@ -29,16 +33,19 @@ class FakeBarcodeRepository(
     }
 
     override suspend fun getBarcodeById(id: String): Result<BarcodeItem, DataError.Local> {
+        getByIdError?.let { return Result.Error(it) }
         val found = itemsFlow.value.firstOrNull { it.id == id }
         return if (found != null) Result.Success(found) else Result.Error(DataError.Local.NOT_FOUND)
     }
 
     override suspend fun upsertBarcode(item: BarcodeItem): EmptyResult<DataError.Local> {
+        upsertError?.let { return Result.Error(it) }
         itemsFlow.value = itemsFlow.value.filterNot { it.id == item.id } + item
         return Result.Success(Unit)
     }
 
     override suspend fun deleteBarcode(id: String): EmptyResult<DataError.Local> {
+        deleteError?.let { return Result.Error(it) }
         itemsFlow.value = itemsFlow.value.filterNot { it.id == id }
         return Result.Success(Unit)
     }

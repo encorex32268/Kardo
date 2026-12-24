@@ -204,7 +204,8 @@ fun KardoListScreen(
                         KardoButton(
                             onClick = { onAction(KardoListAction.OnImportBackupClick) },
                             variant = KardoButtonVariant.Secondary,
-                            enabled = !state.isImportingBackup
+                            enabled = !state.isImportingBackup,
+                            modifier = Modifier.testTag(KardoTestTags.LIST_EMPTY_IMPORT_BUTTON)
                         ) {
                             if (state.isImportingBackup) {
                                 CircularProgressIndicator(

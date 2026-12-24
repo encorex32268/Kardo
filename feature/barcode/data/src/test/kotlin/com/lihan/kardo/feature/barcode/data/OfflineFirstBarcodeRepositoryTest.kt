@@ -76,4 +76,42 @@ class OfflineFirstBarcodeRepositoryTest {
         assertThat(found).isInstanceOf<Result.Success<BarcodeItem>>()
         assertThat((found as Result.Success).data).isEqualTo(item)
     }
+
+    @Test
+    fun `observeAllBarcodes returns both selected and unselected sorted carriers first`() = runTest {
+        val dao = FakeBarcodeDao()
+        val repository = OfflineFirstBarcodeRepository(dao, FakeWidgetSyncNotifier())
+
+        repository.upsertBarcode(sampleItem(id = "member", code = "OP123", selected = false, createdAt = 10L))
+        repository.upsertBarcode(sampleItem(id = "carrier-unselected", code = "/HIDDEN", selected = false, createdAt = 30L))
+        repository.upsertBarcode(sampleItem(id = "carrier-selected", code = "/7K9P2M8", selected = true, createdAt = 20L))
+
+        val all = repository.observeAllBarcodes().first()
+        assertThat(all.map { it.id }).containsExactly("carrier-selected", "carrier-unselected", "member")
+    }
+
+    @Test
+    fun `setSelectedForWidget and deleteBarcode return UNKNOWN without notifying widget when dao write fails`() = runTest {
+        val dao = FakeBarcodeDao()
+        val notifier = FakeWidgetSyncNotifier()
+        val repository = OfflineFirstBarcodeRepository(dao, notifier)
+        repository.upsertBarcode(sampleItem("1", "/ABC"))
+        assertThat(notifier.notifyCount).isEqualTo(1)
+
+        dao.shouldThrowOnWrite = true
+        assertThat(repository.setSelectedForWidget("1", false))
+            .isEqualTo(Result.Error(DataError.Local.UNKNOWN))
+        assertThat(repository.deleteBarcode("1"))
+            .isEqualTo(Result.Error(DataError.Local.UNKNOWN))
+        assertThat(notifier.notifyCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `getBarcodeById returns UNKNOWN when dao read throws`() = runTest {
+        val dao = FakeBarcodeDao().apply { shouldThrowOnRead = true }
+        val repository = OfflineFirstBarcodeRepository(dao, FakeWidgetSyncNotifier())
+
+        assertThat(repository.getBarcodeById("1"))
+            .isEqualTo(Result.Error(DataError.Local.UNKNOWN))
+    }
 }

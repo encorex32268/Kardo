@@ -195,4 +195,61 @@ class KardoListViewModelTest {
         val ioErrMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
         assertThat(ioErrMsg.id).isEqualTo(R.string.backup_error_io)
     }
+
+    @Test
+    fun `unselecting a selected barcode decrements selectedCount and persists false`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(
+                sampleItem(id = "1", selected = true, index = 1L),
+                sampleItem(id = "2", selected = true, index = 2L)
+            )
+        )
+        val viewModel = KardoListViewModel(
+            repository,
+            FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            FakeBarcodeBackupRepository()
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(2)
+
+        viewModel.onAction(KardoListAction.OnToggleSelected(id = "2", isSelected = false))
+        assertThat(viewModel.state.value.selectedCount).isEqualTo(1)
+        assertThat(repository.currentItems.first { it.id == "2" }.isSelectedForWidget).isFalse()
+    }
+
+    @Test
+    fun `import unsupported version and all-skipped summary clear busy state and emit expected messages`() = runTest {
+        val backupRepo = FakeBarcodeBackupRepository(
+            importResult = Result.Error(BarcodeBackupError.UNSUPPORTED_SCHEMA_VERSION)
+        )
+        val viewModel = KardoListViewModel(
+            FakeBarcodeRepository(),
+            FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            backupRepo
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(KardoListAction.OnImportBackupClick)
+        assertThat(viewModel.state.value.isImportingBackup).isTrue()
+        assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.LaunchImportDocument)
+
+        viewModel.onAction(KardoListAction.OnImportContentLoaded("""{"schemaVersion":99,"barcodes":[]}"""))
+        assertThat(viewModel.state.value.isImportingBackup).isFalse()
+        val versionErrMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
+        assertThat(versionErrMsg.id).isEqualTo(R.string.backup_error_unsupported_version)
+
+        backupRepo.importResult = Result.Success(
+            BarcodeImportSummary(importedCount = 0, skippedDuplicateCount = 1, skippedInvalidCount = 2)
+        )
+        viewModel.onAction(KardoListAction.OnImportBackupClick)
+        assertThat(viewModel.state.value.isImportingBackup).isTrue()
+        assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.LaunchImportDocument)
+
+        viewModel.onAction(KardoListAction.OnImportContentLoaded("""{"schemaVersion":1,"barcodes":[]}"""))
+        assertThat(viewModel.state.value.isImportingBackup).isFalse()
+        val noneMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
+        assertThat(noneMsg.id).isEqualTo(R.string.backup_message_import_none)
+        assertThat(noneMsg.args.toList()).isEqualTo(listOf<Any>(1, 2))
+    }
 }

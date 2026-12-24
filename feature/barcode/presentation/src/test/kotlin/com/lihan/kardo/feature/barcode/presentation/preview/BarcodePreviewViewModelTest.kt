@@ -2,14 +2,20 @@ package com.lihan.kardo.feature.barcode.presentation.preview
 
 import androidx.lifecycle.SavedStateHandle
 import assertk.assertThat
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isTrue
+import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
+import com.lihan.kardo.core.designsystem.theme.KardoCardTone
+import com.lihan.kardo.core.domain.DataError
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -116,5 +122,68 @@ class BarcodePreviewViewModelTest {
 
         viewModel.onAction(BarcodePreviewAction.OnBackClick)
         assertThat(viewModel.events.first()).isEqualTo(BarcodePreviewEvent.NavigateBack)
+    }
+
+    @Test
+    fun `null barcodeId and repository read error both set isNotFound true`() = runTest {
+        val emptyHandleVm = BarcodePreviewViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+        )
+        assertThat(emptyHandleVm.state.value.isLoading).isFalse()
+        assertThat(emptyHandleVm.state.value.isNotFound).isTrue()
+
+        val failingRepo = FakeBarcodeRepository(
+            listOf(
+                BarcodeItem(
+                    id = "1",
+                    title = "Card",
+                    code = "OP98210473",
+                    icon = BarcodeIconKey.INVOICE,
+                    tone = BarcodeToneKey.YELLOW,
+                    isSelectedForWidget = true,
+                    createdAtEpochMillis = 100L
+                )
+            )
+        ).apply {
+            getByIdError = DataError.Local.UNKNOWN
+        }
+        val readErrorVm = BarcodePreviewViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(BarcodePreviewViewModel.KEY_BARCODE_ID to "1")),
+            barcodeRepository = failingRepo,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder()
+        )
+        assertThat(readErrorVm.state.value.isLoading).isFalse()
+        assertThat(readErrorVm.state.value.isNotFound).isTrue()
+    }
+
+    @Test
+    fun `encoder error preserves emoji metadata icon and tone while yielding empty modules`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(
+                BarcodeItem(
+                    id = "emoji-1",
+                    title = "🎟️ 會員卡",
+                    code = "OP98210473",
+                    icon = BarcodeIconKey.COFFEE,
+                    tone = BarcodeToneKey.MINT,
+                    isSelectedForWidget = true,
+                    createdAtEpochMillis = 100L
+                )
+            )
+        )
+        val viewModel = BarcodePreviewViewModel(
+            savedStateHandle = SavedStateHandle(mapOf(BarcodePreviewViewModel.KEY_BARCODE_ID to "emoji-1")),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = FakeBarcodeMatrixEncoder(error = BarcodeValidationError.ENCODING_FAILED)
+        )
+
+        assertThat(viewModel.state.value.isLoading).isFalse()
+        assertThat(viewModel.state.value.isNotFound).isFalse()
+        assertThat(viewModel.state.value.title).isEqualTo("🎟️ 會員卡")
+        assertThat(viewModel.state.value.icon).isEqualTo(KardoCardIcon.Coffee)
+        assertThat(viewModel.state.value.tone).isEqualTo(KardoCardTone.Mint)
+        assertThat(viewModel.state.value.barcodeModules.toList()).isEmpty()
     }
 }

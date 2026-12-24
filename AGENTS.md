@@ -104,12 +104,22 @@
 ## 5. 開發與驗證原則 (Development & Verification Conventions)
 
 1. **實作前對齊規格與設計**：撰寫 UI 或功能邏輯前，務必先確認 `KardoSpec.md` 與 `design/tactile-pop/DESIGN_SYSTEM.md`，確保版面配置、自動判斷規則、色彩與硬陰影規範完全一致。
-2. **建置與單元測試驗證**：完成程式碼修改後，執行以下指令驗證建置與單元測試：
+2. **Commit 前完整測試與建置驗證**：完成程式碼修改後、提交 commit 前，依序執行以下指令驗證建置與所有測試：
    ```bash
-   ./gradlew testDebugUnitTest
+   # 全部 Unit Test（含純 JVM 模組）
+   ./gradlew testDebugUnitTest :core:domain:test :feature:barcode:domain:test
+
+   # 全部 UI / E2E Test（需已連線模擬器或裝置；若無裝置則主動提示使用者）
+   ./gradlew :app:connectedDebugAndroidTest
+
+   # Debug 建置驗證
    ./gradlew assembleDebug
    ```
-3. **文件同步維護**：當產品需求或設計決策演進時，應同步更新 `KardoSpec.md`、`openspec/` 與 `design/tactile-pop/`，維持單一真實來源（Single Source of Truth）。
+3. **測試保護與開發紀律**：
+   - **既有測試唯讀原則**：新增功能或修改既有程式碼時，不得預先修改既有 Test Code；完成修改後先執行既有測試。若測試失敗，預設視為產品碼回歸並優先修復產品碼，僅在產品規格明確變更時才更新既有測試。
+   - **修 Bug 採 TDD**：修復 Bug 時，先撰寫能重現問題的失敗測試（Red），再修改產品碼使其通過（Green）。
+   - **新功能補測試**：純邏輯／Domain／ViewModel 優先以規格驅動（可採 TDD）補齊單元測試；UI 流程於畫面穩定後補齊 E2E 測試。
+4. **文件同步維護**：當產品需求或設計決策演進時，應同步更新 `KardoSpec.md`、`openspec/` 與 `design/tactile-pop/`，維持單一真實來源（Single Source of Truth）。
 
 ### 程式碼組織與可讀性規範 (Code Organization & Readability)
 適用於所有層級（`domain`、`data`、`presentation`、`widget`）：

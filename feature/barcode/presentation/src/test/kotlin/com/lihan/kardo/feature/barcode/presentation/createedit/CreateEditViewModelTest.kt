@@ -7,19 +7,24 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
+import com.lihan.kardo.core.domain.DataError
 import com.lihan.kardo.core.domain.SubscriptionPlan
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeSubscriptionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -238,5 +243,192 @@ class CreateEditViewModelTest {
 
         val saved = repository.currentItems.first { it.title == "6th Pro Card" }
         assertThat(saved.isSelectedForWidget).isTrue()
+    }
+
+    @Test
+    fun `saved state handle restores draft without overwriting and falls back on unknown enums`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(
+                BarcodeItem(
+                    id = "edit-1",
+                    title = "DB Title",
+                    code = "DB123456",
+                    icon = BarcodeIconKey.COFFEE,
+                    tone = BarcodeToneKey.MINT,
+                    isSelectedForWidget = true,
+                    createdAtEpochMillis = 123L
+                )
+            )
+        )
+        val savedStateHandle = SavedStateHandle(
+            mapOf(
+                "barcodeId" to "edit-1",
+                "draft_title" to "Draft Title",
+                "draft_code" to "DRAFT99",
+                "draft_icon" to "NOT_A_REAL_ICON",
+                "draft_tone" to "NOT_A_REAL_TONE",
+                "draft_loaded" to true
+            )
+        )
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = savedStateHandle,
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+
+        assertThat(viewModel.state.value.isLoading).isFalse()
+        assertThat(viewModel.state.value.title).isEqualTo("Draft Title")
+        assertThat(viewModel.state.value.code).isEqualTo("DRAFT99")
+        assertThat(viewModel.state.value.selectedIcon).isEqualTo(KardoCardIcon.Invoice)
+        assertThat(viewModel.state.value.selectedTone).isEqualTo(KardoCardTone.Yellow)
+    }
+
+    @Test
+    fun `editing title and code clears only the corresponding validation error`() = runTest {
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("   "))
+        viewModel.onAction(CreateEditAction.OnCodeChange("/中文"))
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+        assertThat(viewModel.state.value.titleError).isNotNull()
+        assertThat(viewModel.state.value.codeError).isNotNull()
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("Valid"))
+        assertThat(viewModel.state.value.titleError).isNull()
+        assertThat(viewModel.state.value.codeError).isNotNull()
+
+        viewModel.onAction(CreateEditAction.OnCodeChange("VALID123"))
+        assertThat(viewModel.state.value.codeError).isNull()
+    }
+
+    @Test
+    fun `unicode and emoji title is trimmed without corrupting grapheme clusters`() = runTest {
+        val repository = FakeBarcodeRepository()
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange(" ☕ 咖啡卡 👨‍👩‍👧‍👦 "))
+        viewModel.onAction(CreateEditAction.OnCodeChange("MEM12345"))
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+
+        assertThat(repository.currentItems.single().title).isEqualTo("☕ 咖啡卡 👨‍👩‍👧‍👦")
+    }
+
+    @Test
+    fun `encoder error clears preview modules and blocks save`() = runTest {
+        val repository = FakeBarcodeRepository()
+        val encoder = FakeBarcodeMatrixEncoder(error = BarcodeValidationError.ENCODING_FAILED)
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = encoder,
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("Card"))
+        viewModel.onAction(CreateEditAction.OnCodeChange("VALID123"))
+        assertThat(viewModel.state.value.previewModules.toList()).isEmpty()
+
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+        assertThat(viewModel.state.value.codeError).isNotNull()
+        assertThat(viewModel.state.value.isSaving).isFalse()
+        assertThat(repository.currentItems).isEmpty()
+    }
+
+    @Test
+    fun `repository write failure on save and delete resets isSaving and emits no navigation event`() = runTest {
+        val createRepo = FakeBarcodeRepository().apply {
+            upsertError = DataError.Local.DISK_FULL
+        }
+        val createVm = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = createRepo,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+        val createEvents = mutableListOf<CreateEditEvent>()
+        backgroundScope.launch(testDispatcher) { createVm.events.collect { createEvents += it } }
+
+        createVm.onAction(CreateEditAction.OnTitleChange("Card"))
+        createVm.onAction(CreateEditAction.OnCodeChange("VALID123"))
+        createVm.onAction(CreateEditAction.OnSaveClick)
+
+        assertThat(createVm.state.value.isSaving).isFalse()
+        assertThat(createRepo.currentItems).isEmpty()
+        assertThat(createEvents).isEmpty()
+
+        val existing = selectedItem("edit-1")
+        val editRepo = FakeBarcodeRepository(listOf(existing)).apply {
+            deleteError = DataError.Local.DISK_FULL
+        }
+        val editVm = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "edit-1")),
+            barcodeRepository = editRepo,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+        val editEvents = mutableListOf<CreateEditEvent>()
+        backgroundScope.launch(testDispatcher) { editVm.events.collect { editEvents += it } }
+
+        editVm.onAction(CreateEditAction.OnDeleteClick)
+        editVm.onAction(CreateEditAction.OnConfirmDelete)
+
+        assertThat(editVm.state.value.showDeleteConfirmation).isFalse()
+        assertThat(editVm.state.value.isSaving).isFalse()
+        assertThat(editRepo.currentItems).isEqualTo(listOf(existing))
+        assertThat(editEvents).isEmpty()
+    }
+
+    @Test
+    fun `edit mode missing item stops loading`() = runTest {
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "missing-id")),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+
+        assertThat(viewModel.state.value.isLoading).isFalse()
+    }
+
+    @Test
+    fun `create mode ignores delete actions, dismiss hides dialog, and back click navigates back`() = runTest {
+        val createVm = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+        createVm.onAction(CreateEditAction.OnDeleteClick)
+        assertThat(createVm.state.value.showDeleteConfirmation).isFalse()
+        createVm.onAction(CreateEditAction.OnConfirmDelete)
+        assertThat(createVm.state.value.isSaving).isFalse()
+
+        createVm.onAction(CreateEditAction.OnBackClick)
+        assertThat(createVm.events.first()).isEqualTo(CreateEditEvent.NavigateBack)
+
+        val existing = selectedItem("edit-1")
+        val editRepo = FakeBarcodeRepository(listOf(existing))
+        val editVm = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "edit-1")),
+            barcodeRepository = editRepo,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository()
+        )
+        editVm.onAction(CreateEditAction.OnDeleteClick)
+        assertThat(editVm.state.value.showDeleteConfirmation).isTrue()
+        editVm.onAction(CreateEditAction.OnDismissDelete)
+        assertThat(editVm.state.value.showDeleteConfirmation).isFalse()
+        assertThat(editRepo.currentItems).isEqualTo(listOf(existing))
     }
 }

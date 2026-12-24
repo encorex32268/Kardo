@@ -8,10 +8,13 @@ import assertk.assertions.isFalse
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.lihan.kardo.feature.barcode.domain.BarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeHomePreferencesRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeWidgetAppearancePreferencesRepository
@@ -44,12 +47,13 @@ class KardoHomeViewModelTest {
 
     private fun createViewModel(
         barcodeRepository: FakeBarcodeRepository = FakeBarcodeRepository(),
+        barcodeMatrixEncoder: BarcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
         homePreferencesRepository: FakeHomePreferencesRepository = FakeHomePreferencesRepository(),
         widgetAppearancePreferencesRepository: FakeWidgetAppearancePreferencesRepository =
             FakeWidgetAppearancePreferencesRepository()
     ) = KardoHomeViewModel(
         barcodeRepository = barcodeRepository,
-        barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+        barcodeMatrixEncoder = barcodeMatrixEncoder,
         homePreferencesRepository = homePreferencesRepository,
         widgetAppearancePreferencesRepository = widgetAppearancePreferencesRepository
     )
@@ -164,5 +168,42 @@ class KardoHomeViewModelTest {
 
         appearancePrefs.setShowBrandPill(false)
         assertThat(viewModel.state.value.showBrandPill).isFalse()
+    }
+
+    @Test
+    fun `encoder error yields empty activeBarcodeModules while preserving activeSlot`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(sampleItem(id = "1", code = "/7K9P2M8", selected = true))
+        )
+        val viewModel = createViewModel(
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = FakeBarcodeMatrixEncoder(error = BarcodeValidationError.ENCODING_FAILED)
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        assertThat(viewModel.state.value.isLoading).isFalse()
+        assertThat(viewModel.state.value.activeSlot?.id).isEqualTo("1")
+        assertThat(viewModel.state.value.activeBarcodeModules.toList()).isEmpty()
+    }
+
+    @Test
+    fun `unknown selected slot falls back to first and unselecting all clears activeSlot and modules`() = runTest {
+        val repository = FakeBarcodeRepository(
+            listOf(
+                sampleItem(id = "1", code = "/7K9P2M8", selected = true),
+                sampleItem(id = "2", code = "OP98210473", selected = true)
+            )
+        )
+        val viewModel = createViewModel(barcodeRepository = repository)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(KardoHomeAction.OnSelectSlot("unknown-id"))
+        assertThat(viewModel.state.value.activeSlot?.id).isEqualTo("1")
+
+        repository.setSelectedForWidget("1", false)
+        repository.setSelectedForWidget("2", false)
+        assertThat(viewModel.state.value.slots).isEmpty()
+        assertThat(viewModel.state.value.activeSlot).isNull()
+        assertThat(viewModel.state.value.activeBarcodeModules.toList()).isEmpty()
     }
 }

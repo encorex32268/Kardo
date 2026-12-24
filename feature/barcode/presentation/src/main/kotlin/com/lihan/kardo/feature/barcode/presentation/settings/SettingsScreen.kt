@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -106,6 +107,7 @@ import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.core.domain.WidgetBrandPillConfig
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.core.presentation.SupporterPurchaseLauncher
+import com.lihan.kardo.feature.barcode.presentation.KardoTestTags
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.backup.BACKUP_IMPORT_MIME_TYPES
 import com.lihan.kardo.feature.barcode.presentation.backup.BackupDocumentIo
@@ -848,7 +850,9 @@ private fun BarcodeBackupSectionCard(
                     onClick = onExportClick,
                     variant = KardoButtonVariant.Primary,
                     enabled = !isBusy,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(KardoTestTags.SETTINGS_BACKUP_EXPORT_BUTTON)
                 ) {
                     Text(
                         text = stringResource(R.string.settings_backup_export_cta),
@@ -861,7 +865,9 @@ private fun BarcodeBackupSectionCard(
                     onClick = onImportClick,
                     variant = KardoButtonVariant.Secondary,
                     enabled = !isBusy,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(KardoTestTags.SETTINGS_BACKUP_IMPORT_BUTTON)
                 ) {
                     Text(
                         text = stringResource(R.string.settings_backup_import_cta),

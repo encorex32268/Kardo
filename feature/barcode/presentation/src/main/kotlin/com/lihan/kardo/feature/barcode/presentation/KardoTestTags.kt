@@ -4,8 +4,10 @@ object KardoTestTags {
     const val HOME_BARCODE_CARD = "home_barcode_card"
     const val HOME_EMPTY_BOX = "home_empty_box"
     const val HOME_ADD_SLOT = "home_add_slot"
+    const val HOME_SETTINGS_BUTTON = "home_settings_button"
 
     const val LIST_ADD_FAB = "list_add_fab"
+    const val LIST_EMPTY_IMPORT_BUTTON = "list_empty_import_button"
     fun listItem(code: String) = "list_item_$code"
     fun listCheckbox(code: String) = "list_checkbox_$code"
 
@@ -16,4 +18,7 @@ object KardoTestTags {
 
     const val PREVIEW_BARCODE_CARD = "preview_barcode_card"
     const val PREVIEW_NOT_FOUND = "preview_not_found"
+
+    const val SETTINGS_BACKUP_EXPORT_BUTTON = "settings_backup_export_button"
+    const val SETTINGS_BACKUP_IMPORT_BUTTON = "settings_backup_import_button"
 }

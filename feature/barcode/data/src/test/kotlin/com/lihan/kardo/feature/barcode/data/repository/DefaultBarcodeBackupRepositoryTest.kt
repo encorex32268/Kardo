@@ -194,4 +194,148 @@ class DefaultBarcodeBackupRepositoryTest {
         assertThat(repository.importBarcodes("""{"schemaVersion": 1, "barcodes": []}"""))
             .isEqualTo(Result.Error(BarcodeBackupError.IO_ERROR))
     }
+
+    @Test
+    fun `importBarcodes returns IO_ERROR and does not notify widget when upsertAll throws`() = runTest {
+        val dao = FakeBarcodeDao().apply { shouldThrowOnWrite = true }
+        val notifier = FakeWidgetSyncNotifier()
+        val repository = createSubject(dao = dao, notifier = notifier)
+
+        val rawJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMillis": 100,
+              "barcodes": [
+                { "id": "new-1", "title": "載具", "code": "/AB12", "iconKey": "INVOICE", "toneKey": "CORAL", "isSelectedForWidget": true, "createdAtEpochMillis": 20 }
+              ]
+            }
+        """.trimIndent()
+
+        assertThat(repository.importBarcodes(rawJson))
+            .isEqualTo(Result.Error(BarcodeBackupError.IO_ERROR))
+        assertThat(notifier.notifyCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `importBarcodes skips in-file duplicate sharing same id with different code`() = runTest {
+        val dao = FakeBarcodeDao()
+        val notifier = FakeWidgetSyncNotifier()
+        val repository = createSubject(dao = dao, notifier = notifier)
+
+        val rawJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMillis": 100,
+              "barcodes": [
+                { "id": "dup-id", "title": "第一筆", "code": "FIRST01", "iconKey": "COFFEE", "toneKey": "SKY", "isSelectedForWidget": true, "createdAtEpochMillis": 20 },
+                { "id": "dup-id", "title": "第二筆", "code": "SECOND02", "iconKey": "STORE", "toneKey": "MINT", "isSelectedForWidget": false, "createdAtEpochMillis": 30 }
+              ]
+            }
+        """.trimIndent()
+
+        val result = repository.importBarcodes(rawJson)
+        assertThat(result).isEqualTo(
+            Result.Success(
+                BarcodeImportSummary(
+                    importedCount = 1,
+                    skippedDuplicateCount = 1,
+                    skippedInvalidCount = 0
+                )
+            )
+        )
+        assertThat(notifier.notifyCount).isEqualTo(1)
+        val stored = dao.getAll()
+        assertThat(stored).hasSize(1)
+        assertThat(stored.first().code).isEqualTo("FIRST01")
+    }
+
+    @Test
+    fun `export then import into empty database round-trips unicode and emoji fields faithfully`() = runTest {
+        val sourceDao = FakeBarcodeDao()
+        val items = listOf(
+            BarcodeEntity(
+                id = "c1",
+                title = "發票載具",
+                code = "/7K9P2M8",
+                iconKey = "INVOICE",
+                toneKey = "CORAL",
+                isSelectedForWidget = true,
+                createdAtEpochMillis = 100L
+            ),
+            BarcodeEntity(
+                id = "m1",
+                title = "咖啡 ☕️ 會員",
+                code = "CAFE999",
+                iconKey = "COFFEE",
+                toneKey = "PEACH",
+                isSelectedForWidget = false,
+                createdAtEpochMillis = 200L
+            )
+        )
+        sourceDao.upsertAll(items)
+        val sourceRepo = createSubject(dao = sourceDao, clock = { 9999L })
+
+        val exportPayload = (sourceRepo.exportBarcodes() as Result.Success).data
+
+        val targetDao = FakeBarcodeDao()
+        val targetNotifier = FakeWidgetSyncNotifier()
+        val targetRepo = createSubject(dao = targetDao, notifier = targetNotifier)
+
+        val importResult = targetRepo.importBarcodes(exportPayload.json)
+        assertThat(importResult).isEqualTo(
+            Result.Success(
+                BarcodeImportSummary(
+                    importedCount = 2,
+                    skippedDuplicateCount = 0,
+                    skippedInvalidCount = 0
+                )
+            )
+        )
+        assertThat(targetNotifier.notifyCount).isEqualTo(1)
+        assertThat(targetDao.getAll()).isEqualTo(items)
+    }
+
+    @Test
+    fun `re-importing exported payload into same database imports zero and skips widget sync`() = runTest {
+        val dao = FakeBarcodeDao()
+        val notifier = FakeWidgetSyncNotifier()
+        dao.upsertAll(
+            listOf(
+                BarcodeEntity(
+                    id = "c1",
+                    title = "載具",
+                    code = "/7K9P2M8",
+                    iconKey = "INVOICE",
+                    toneKey = "CORAL",
+                    isSelectedForWidget = true,
+                    createdAtEpochMillis = 100L
+                ),
+                BarcodeEntity(
+                    id = "m1",
+                    title = "會員",
+                    code = "OP12345",
+                    iconKey = "SEVEN_ELEVEN",
+                    toneKey = "YELLOW",
+                    isSelectedForWidget = false,
+                    createdAtEpochMillis = 200L
+                )
+            )
+        )
+        val repository = createSubject(dao = dao, notifier = notifier)
+
+        val exportedJson = (repository.exportBarcodes() as Result.Success).data.json
+        val reimportResult = repository.importBarcodes(exportedJson)
+
+        assertThat(reimportResult).isEqualTo(
+            Result.Success(
+                BarcodeImportSummary(
+                    importedCount = 0,
+                    skippedDuplicateCount = 2,
+                    skippedInvalidCount = 0
+                )
+            )
+        )
+        assertThat(notifier.notifyCount).isEqualTo(0)
+        assertThat(dao.getAll()).hasSize(2)
+    }
 }

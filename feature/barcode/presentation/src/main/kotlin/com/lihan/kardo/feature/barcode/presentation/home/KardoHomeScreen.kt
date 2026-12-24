@@ -92,7 +92,9 @@ fun KardoHomeScreen(
                         onClick = { onAction(KardoHomeAction.OnSettingsClick) },
                         icon = KardoIcons.Settings,
                         contentDescription = stringResource(R.string.cd_open_settings),
-                        modifier = Modifier.padding(end = spacing.xs)
+                        modifier = Modifier
+                            .padding(end = spacing.xs)
+                            .testTag(KardoTestTags.HOME_SETTINGS_BUTTON)
                     )
                 }
             )
