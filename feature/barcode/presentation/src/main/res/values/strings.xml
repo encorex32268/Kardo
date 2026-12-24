@@ -46,6 +46,20 @@
     <string name="settings_pill_text_placeholder">KARDO（留白顯示預設）</string>
     <string name="settings_pill_text_hint">最多 16 字元，小工具高度過矮時仍會自動隱藏</string>
     <string name="settings_app_icon_section_title">應用程式圖示</string>
+    <string name="settings_backup_section_title">資料備份</string>
+    <string name="settings_backup_section_desc">免費匯出與匯入條碼清單 JSON 檔（合併匯入不覆蓋既有項目）。外觀主題與贊助資格請於設定頁套用或點擊恢復購買。</string>
+    <string name="settings_backup_export_cta">匯出備份</string>
+    <string name="settings_backup_import_cta">匯入備份</string>
+    <string name="settings_backup_in_progress">處理中…</string>
+    <string name="backup_message_export_success">已匯出 %1$d 筆條碼</string>
+    <string name="backup_message_import_success">已匯入 %1$d 筆條碼</string>
+    <string name="backup_message_import_success_with_dup">已匯入 %1$d 筆條碼（略過重複 %2$d 筆）</string>
+    <string name="backup_message_import_success_with_all">已匯入 %1$d 筆條碼（略過重複 %2$d 筆、無效 %3$d 筆）</string>
+    <string name="backup_message_import_none">沒有新增任何條碼（略過重複 %1$d 筆、無效 %2$d 筆）</string>
+    <string name="backup_error_empty_export">目前沒有可匯出的條碼</string>
+    <string name="backup_error_invalid_format">備份檔格式無效，請確認是否為 Kardo 備份檔</string>
+    <string name="backup_error_unsupported_version">不支援此備份檔版本，請更新 App 後再試</string>
+    <string name="backup_error_io">無法讀取或寫入備份檔，請稍後再試</string>
     <string name="app_icon_default">經典</string>
     <string name="app_icon_champagne">香檳</string>
     <string name="app_icon_midnight">午夜</string>
@@ -85,6 +99,7 @@
     <string name="kardo_list_selected_count_with_limit">已選 %1$d/%2$d</string>
     <string name="kardo_list_empty_title">還沒有任何條碼</string>
     <string name="kardo_list_empty_subtitle">點擊右下角「+」新增你的第一個發票載具或會員條碼。</string>
+    <string name="kardo_list_empty_import_cta">從備份檔匯入</string>
     <string name="cd_add_barcode">新增條碼</string>
 
     <!-- Create / Edit -->

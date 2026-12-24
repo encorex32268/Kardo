@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -98,12 +100,15 @@ import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.designsystem.theme.KardoThemeStyle
 import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.core.domain.SupporterPurchaseState
 import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.core.domain.WidgetBrandPillConfig
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.core.presentation.SupporterPurchaseLauncher
 import com.lihan.kardo.feature.barcode.presentation.R
+import com.lihan.kardo.feature.barcode.presentation.backup.BACKUP_IMPORT_MIME_TYPES
+import com.lihan.kardo.feature.barcode.presentation.backup.BackupDocumentIo
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -113,13 +118,49 @@ import org.koin.compose.koinInject
 fun SettingsRoot(
     onNavigateBack: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
-    purchaseLauncher: SupporterPurchaseLauncher = koinInject()
+    purchaseLauncher: SupporterPurchaseLauncher = koinInject(),
+    backupDocumentIo: BackupDocumentIo = koinInject()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val sheetSnackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+
+    val exportDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) {
+            viewModel.onAction(SettingsAction.OnExportCancelled)
+            return@rememberLauncherForActivityResult
+        }
+        val json = viewModel.peekPendingExportJson()
+        if (json == null) {
+            viewModel.onAction(SettingsAction.OnExportCancelled)
+            return@rememberLauncherForActivityResult
+        }
+        coroutineScope.launch {
+            when (val result = backupDocumentIo.writeText(uri, json)) {
+                is Result.Success -> viewModel.onAction(SettingsAction.OnExportWriteSuccess)
+                is Result.Error -> viewModel.onAction(SettingsAction.OnExportWriteError(result.error))
+            }
+        }
+    }
+
+    val importDocumentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) {
+            viewModel.onAction(SettingsAction.OnImportCancelled)
+            return@rememberLauncherForActivityResult
+        }
+        coroutineScope.launch {
+            when (val result = backupDocumentIo.readText(uri)) {
+                is Result.Success -> viewModel.onAction(SettingsAction.OnImportContentLoaded(result.data))
+                is Result.Error -> viewModel.onAction(SettingsAction.OnImportIoError(result.error))
+            }
+        }
+    }
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
@@ -130,6 +171,14 @@ fun SettingsRoot(
                     val result = purchaseLauncher.launchPurchase(activity)
                     viewModel.onPurchaseLaunchResult(result)
                 }
+            }
+
+            is SettingsEvent.LaunchExportDocument -> {
+                exportDocumentLauncher.launch(event.suggestedFileName)
+            }
+
+            SettingsEvent.LaunchImportDocument -> {
+                importDocumentLauncher.launch(BACKUP_IMPORT_MIME_TYPES)
             }
 
             is SettingsEvent.ShowMessage -> {
@@ -273,6 +322,18 @@ fun SettingsScreen(
                             }
                         )
                     }
+
+                    BarcodeBackupSectionCard(
+                        isBusy = state.isBackupOperationInProgress,
+                        onExportClick = {
+                            clearFocusAndHideKeyboard()
+                            onAction(SettingsAction.OnExportBackupClick)
+                        },
+                        onImportClick = {
+                            clearFocusAndHideKeyboard()
+                            onAction(SettingsAction.OnImportBackupClick)
+                        }
+                    )
 
                     if (state.isDebugBuild) {
                         DebugSupporterCard(
@@ -745,6 +806,89 @@ private fun AppIconOptionTile(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun BarcodeBackupSectionCard(
+    isBusy: Boolean,
+    onExportClick: () -> Unit,
+    onImportClick: () -> Unit
+) {
+    val colors = KardoTheme.colors
+    val spacing = KardoTheme.spacing
+    val typography = KardoTheme.typography
+
+    KardoCard(
+        variant = KardoCardVariant.FormBlock,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.md)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(
+                    text = stringResource(R.string.settings_backup_section_title),
+                    style = typography.sectionTitle,
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = stringResource(R.string.settings_backup_section_desc),
+                    style = typography.listSub,
+                    color = colors.textSecondary
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.md)
+            ) {
+                KardoButton(
+                    onClick = onExportClick,
+                    variant = KardoButtonVariant.Primary,
+                    enabled = !isBusy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_backup_export_cta),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                KardoButton(
+                    onClick = onImportClick,
+                    variant = KardoButtonVariant.Secondary,
+                    enabled = !isBusy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_backup_import_cta),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (isBusy) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_backup_in_progress),
+                        style = typography.listSub,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1345,6 +1489,38 @@ private fun DeveloperNoteSheetDarkPreview() {
     KardoTheme(darkTheme = true) {
         Surface(color = KardoTheme.colors.surfaceCanvas) {
             DeveloperNoteSheetContent(onDismissClick = {})
+        }
+    }
+}
+
+@Preview(name = "Backup Section Light", showBackground = true)
+@Composable
+private fun BarcodeBackupSectionLightPreview() {
+    KardoTheme(darkTheme = false) {
+        Surface(color = KardoTheme.colors.surfacePage) {
+            Box(modifier = Modifier.padding(16.dp)) {
+                BarcodeBackupSectionCard(
+                    isBusy = false,
+                    onExportClick = {},
+                    onImportClick = {}
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Backup Section Busy Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun BarcodeBackupSectionBusyDarkPreview() {
+    KardoTheme(darkTheme = true) {
+        Surface(color = KardoTheme.colors.surfacePage) {
+            Box(modifier = Modifier.padding(16.dp)) {
+                BarcodeBackupSectionCard(
+                    isBusy = true,
+                    onExportClick = {},
+                    onImportClick = {}
+                )
+            }
         }
     }
 }

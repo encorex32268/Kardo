@@ -7,15 +7,25 @@ import assertk.assertions.isTrue
 import com.lihan.kardo.core.domain.AppBuildInfo
 import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.core.domain.SupporterEntitlement
 import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
 import com.lihan.kardo.core.domain.SupporterRefreshOutcome
 import com.lihan.kardo.core.domain.ThemeMode
+import com.lihan.kardo.core.presentation.UiText
 import com.lihan.kardo.feature.barcode.domain.WidgetSyncNotifier
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeExportPayload
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeImportSummary
 import com.lihan.kardo.feature.barcode.presentation.FakeAppIconRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeBackupRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeSupporterRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeThemePreferencesRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeWidgetAppearancePreferencesRepository
+import com.lihan.kardo.feature.barcode.presentation.R
+import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -57,6 +67,7 @@ class SettingsViewModelTest {
         appearancePrefs: FakeWidgetAppearancePreferencesRepository = FakeWidgetAppearancePreferencesRepository(),
         appIconRepo: FakeAppIconRepository = FakeAppIconRepository(),
         supporterRepo: FakeSupporterRepository = FakeSupporterRepository(),
+        backupRepo: FakeBarcodeBackupRepository = FakeBarcodeBackupRepository(),
         widgetSyncNotifier: FakeWidgetSyncNotifier = FakeWidgetSyncNotifier(),
         isDebug: Boolean = false
     ) = SettingsViewModel(
@@ -64,6 +75,7 @@ class SettingsViewModelTest {
         widgetAppearancePreferencesRepository = appearancePrefs,
         appIconRepository = appIconRepo,
         supporterRepository = supporterRepo,
+        barcodeBackupRepository = backupRepo,
         widgetSyncNotifier = widgetSyncNotifier,
         appBuildInfo = AppBuildInfo(versionName = "1.0.4", isDebug = isDebug)
     )
@@ -307,5 +319,118 @@ class SettingsViewModelTest {
         assertThat(viewModel.state.value.appIcon).isEqualTo(AppIcon.DEFAULT)
         assertThat(viewModel.state.value.isSupporterSheetVisible).isFalse()
         assertThat(appIconRepo.setAppIconCallCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `non-supporter can export backup successfully and duplicate clicks are ignored while busy`() = runTest {
+        val backupRepo = FakeBarcodeBackupRepository(
+            exportResult = Result.Success(BarcodeExportPayload(json = """{"schemaVersion":1}""", exportedCount = 3))
+        )
+        val viewModel = createViewModel(
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = false)),
+            backupRepo = backupRepo
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnExportBackupClick)
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isFalse()
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isTrue()
+        assertThat(viewModel.peekPendingExportJson()).isEqualTo("""{"schemaVersion":1}""")
+
+        // Concurrent clicks while busy should be ignored
+        viewModel.onAction(SettingsAction.OnExportBackupClick)
+        viewModel.onAction(SettingsAction.OnImportBackupClick)
+        assertThat(backupRepo.exportCallCount).isEqualTo(1)
+
+        val launchEvent = viewModel.events.first()
+        assertThat(launchEvent).isInstanceOf(SettingsEvent.LaunchExportDocument::class)
+
+        viewModel.onAction(SettingsAction.OnExportWriteSuccess)
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        assertThat(viewModel.peekPendingExportJson()).isNull()
+        val msgEvent = viewModel.events.first() as SettingsEvent.ShowMessage
+        val msg = msgEvent.message as UiText.StringResource
+        assertThat(msg.id).isEqualTo(R.string.backup_message_export_success)
+        assertThat(msg.args.toList()).isEqualTo(listOf<Any>(3))
+    }
+
+    @Test
+    fun `export empty shows error message without launching SAF`() = runTest {
+        val backupRepo = FakeBarcodeBackupRepository(
+            exportResult = Result.Error(BarcodeBackupError.EMPTY_EXPORT)
+        )
+        val viewModel = createViewModel(backupRepo = backupRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnExportBackupClick)
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        assertThat(viewModel.peekPendingExportJson()).isNull()
+
+        val event = viewModel.events.first() as SettingsEvent.ShowMessage
+        assertThat((event.message as UiText.StringResource).id)
+            .isEqualTo(R.string.backup_error_empty_export)
+    }
+
+    @Test
+    fun `export cancel and write error reset busy state cleanly`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(SettingsAction.OnExportBackupClick)
+        assertThat(viewModel.events.first()).isInstanceOf(SettingsEvent.LaunchExportDocument::class)
+        viewModel.onAction(SettingsAction.OnExportCancelled)
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        assertThat(viewModel.peekPendingExportJson()).isNull()
+
+        viewModel.onAction(SettingsAction.OnExportBackupClick)
+        assertThat(viewModel.events.first()).isInstanceOf(SettingsEvent.LaunchExportDocument::class)
+        viewModel.onAction(SettingsAction.OnExportWriteError(BarcodeBackupError.IO_ERROR))
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        val errorEvent = viewModel.events.first() as SettingsEvent.ShowMessage
+        assertThat((errorEvent.message as UiText.StringResource).id)
+            .isEqualTo(R.string.backup_error_io)
+    }
+
+    @Test
+    fun `non-supporter import handles success summary errors and cancel`() = runTest {
+        val backupRepo = FakeBarcodeBackupRepository(
+            importResult = Result.Success(
+                BarcodeImportSummary(importedCount = 2, skippedDuplicateCount = 1, skippedInvalidCount = 1)
+            )
+        )
+        val viewModel = createViewModel(
+            supporterRepo = FakeSupporterRepository(SupporterEntitlement(isSupporter = false)),
+            backupRepo = backupRepo
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        // Cancel flow
+        viewModel.onAction(SettingsAction.OnImportBackupClick)
+        assertThat(viewModel.state.value.isSupporterSheetVisible).isFalse()
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isTrue()
+        assertThat(viewModel.events.first()).isEqualTo(SettingsEvent.LaunchImportDocument)
+        viewModel.onAction(SettingsAction.OnImportCancelled)
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+
+        // Success flow
+        viewModel.onAction(SettingsAction.OnImportBackupClick)
+        assertThat(viewModel.events.first()).isEqualTo(SettingsEvent.LaunchImportDocument)
+        viewModel.onAction(SettingsAction.OnImportContentLoaded("""{"schemaVersion":1,"barcodes":[]}"""))
+        assertThat(viewModel.state.value.isBackupOperationInProgress).isFalse()
+        val successMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(successMsg.id).isEqualTo(R.string.backup_message_import_success_with_all)
+        assertThat(successMsg.args.toList()).isEqualTo(listOf<Any>(2, 1, 1))
+
+        // Version error flow
+        backupRepo.importResult = Result.Error(BarcodeBackupError.UNSUPPORTED_SCHEMA_VERSION)
+        viewModel.onAction(SettingsAction.OnImportContentLoaded("""{"schemaVersion":2,"barcodes":[]}"""))
+        val versionErrMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(versionErrMsg.id).isEqualTo(R.string.backup_error_unsupported_version)
+
+        // IO error flow
+        viewModel.onAction(SettingsAction.OnImportIoError(BarcodeBackupError.IO_ERROR))
+        val ioErrMsg = (viewModel.events.first() as SettingsEvent.ShowMessage).message as UiText.StringResource
+        assertThat(ioErrMsg.id).isEqualTo(R.string.backup_error_io)
+        assertThat(backupRepo.lastImportedRawJson).isNotNull()
     }
 }

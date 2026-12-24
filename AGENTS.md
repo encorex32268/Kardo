@@ -110,3 +110,9 @@
    ./gradlew assembleDebug
    ```
 3. **文件同步維護**：當產品需求或設計決策演進時，應同步更新 `KardoSpec.md`、`openspec/` 與 `design/tactile-pop/`，維持單一真實來源（Single Source of Truth）。
+
+### 程式碼組織與可讀性規範 (Code Organization & Readability)
+適用於所有層級（`domain`、`data`、`presentation`、`widget`）：
+1. **Interface 與實作分離**：`interface` 與其具體實作類別（implementation）必須放在不同的 `.kt` 檔案中（例如 `BackupDocumentIo.kt` 與 `ContentResolverBackupDocumentIo.kt`），禁止合併於同一檔案。
+2. **Model 拆分獨立檔案**：當有多個 Model（`data class`、`enum class`、DTO）時，避免全部集中在同一個 `*Models.kt` 或與 Codec / Repository 混放，應依職責拆分為獨立檔案。
+3. **不直覺的 Model 加上簡短註解**：若 Model、DTO 或欄位的命名與語意不夠直覺明確（例如單位、回退規則、狀態邊界或欄位用途），應加上簡短的 KDoc 或行內註解說明。

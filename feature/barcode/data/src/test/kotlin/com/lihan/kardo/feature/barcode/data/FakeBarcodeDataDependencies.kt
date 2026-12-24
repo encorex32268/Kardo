@@ -27,10 +27,22 @@ class FakeBarcodeDao : BarcodeDao {
         return entitiesFlow.value.firstOrNull { it.id == id }
     }
 
+    override suspend fun getAll(): List<BarcodeEntity> {
+        if (shouldThrowOnRead) throw IllegalStateException("Simulated read error")
+        return entitiesFlow.value.sortedBy { it.createdAtEpochMillis }
+    }
+
     override suspend fun upsert(entity: BarcodeEntity) {
         if (shouldThrowOnWrite) throw IllegalStateException("Simulated write error")
         val current = entitiesFlow.value.filterNot { it.id == entity.id }
         entitiesFlow.value = current + entity
+    }
+
+    override suspend fun upsertAll(entities: List<BarcodeEntity>) {
+        if (shouldThrowOnWrite) throw IllegalStateException("Simulated write error")
+        val incomingIds = entities.map { it.id }.toSet()
+        val retained = entitiesFlow.value.filterNot { it.id in incomingIds }
+        entitiesFlow.value = retained + entities
     }
 
     override suspend fun deleteById(id: String) {

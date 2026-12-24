@@ -5,12 +5,18 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.core.domain.SubscriptionPlan
+import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeImportSummary
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeBackupRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeSubscriptionRepository
+import com.lihan.kardo.feature.barcode.presentation.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -62,7 +68,11 @@ class KardoListViewModelTest {
                 )
             )
         )
-        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository())
+        val viewModel = KardoListViewModel(
+            repository,
+            FakeSubscriptionRepository(),
+            FakeBarcodeBackupRepository()
+        )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.selectedCount).isEqualTo(1)
@@ -73,7 +83,11 @@ class KardoListViewModelTest {
 
     @Test
     fun `navigation actions emit expected events`() = runTest {
-        val viewModel = KardoListViewModel(FakeBarcodeRepository(), FakeSubscriptionRepository())
+        val viewModel = KardoListViewModel(
+            FakeBarcodeRepository(),
+            FakeSubscriptionRepository(),
+            FakeBarcodeBackupRepository()
+        )
 
         viewModel.onAction(KardoListAction.OnAddClick)
         assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.NavigateToCreate)
@@ -100,7 +114,11 @@ class KardoListViewModelTest {
         val repository = FakeBarcodeRepository(
             (1..6).map { i -> sampleItem(id = "$i", selected = i <= 5, index = i.toLong()) }
         )
-        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository(SubscriptionPlan.FREE))
+        val viewModel = KardoListViewModel(
+            repository,
+            FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            FakeBarcodeBackupRepository()
+        )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.selectedCount).isEqualTo(5)
@@ -118,7 +136,11 @@ class KardoListViewModelTest {
         val repository = FakeBarcodeRepository(
             (1..6).map { i -> sampleItem(id = "$i", selected = i <= 5, index = i.toLong()) }
         )
-        val viewModel = KardoListViewModel(repository, FakeSubscriptionRepository(SubscriptionPlan.PRO))
+        val viewModel = KardoListViewModel(
+            repository,
+            FakeSubscriptionRepository(SubscriptionPlan.PRO),
+            FakeBarcodeBackupRepository()
+        )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
         assertThat(viewModel.state.value.maxSelectedCount).isNull()
@@ -127,5 +149,50 @@ class KardoListViewModelTest {
         viewModel.onAction(KardoListAction.OnToggleSelected(id = "6", isSelected = true))
         assertThat(viewModel.state.value.selectedCount).isEqualTo(6)
         assertThat(viewModel.state.value.isSelectionLimitReached).isFalse()
+    }
+
+    @Test
+    fun `empty state import launches SAF guards busy state and reports summary or errors`() = runTest {
+        val backupRepo = FakeBarcodeBackupRepository(
+            importResult = Result.Success(
+                BarcodeImportSummary(importedCount = 3, skippedDuplicateCount = 0, skippedInvalidCount = 0)
+            )
+        )
+        val viewModel = KardoListViewModel(
+            FakeBarcodeRepository(),
+            FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            backupRepo
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        viewModel.onAction(KardoListAction.OnImportBackupClick)
+        assertThat(viewModel.state.value.isImportingBackup).isTrue()
+        // Busy guard ignores duplicate trigger
+        viewModel.onAction(KardoListAction.OnImportBackupClick)
+        assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.LaunchImportDocument)
+
+        // Cancel clears busy state without error
+        viewModel.onAction(KardoListAction.OnImportCancelled)
+        assertThat(viewModel.state.value.isImportingBackup).isFalse()
+
+        // Successful import emits summary
+        viewModel.onAction(KardoListAction.OnImportBackupClick)
+        assertThat(viewModel.events.first()).isEqualTo(KardoListEvent.LaunchImportDocument)
+        viewModel.onAction(KardoListAction.OnImportContentLoaded("""{"schemaVersion":1,"barcodes":[]}"""))
+        assertThat(viewModel.state.value.isImportingBackup).isFalse()
+        val successMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
+        assertThat(successMsg.id).isEqualTo(R.string.backup_message_import_success)
+        assertThat(successMsg.args.toList()).isEqualTo(listOf<Any>(3))
+
+        // Invalid format error
+        backupRepo.importResult = Result.Error(BarcodeBackupError.INVALID_FORMAT)
+        viewModel.onAction(KardoListAction.OnImportContentLoaded("bad"))
+        val formatErrMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
+        assertThat(formatErrMsg.id).isEqualTo(R.string.backup_error_invalid_format)
+
+        // IO error
+        viewModel.onAction(KardoListAction.OnImportIoError(BarcodeBackupError.IO_ERROR))
+        val ioErrMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
+        assertThat(ioErrMsg.id).isEqualTo(R.string.backup_error_io)
     }
 }

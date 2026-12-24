@@ -6,6 +6,7 @@ import com.lihan.kardo.core.domain.AppBuildInfo
 import com.lihan.kardo.core.domain.AppIcon
 import com.lihan.kardo.core.domain.AppIconRepository
 import com.lihan.kardo.core.domain.AppThemePack
+import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.core.domain.SupporterError
 import com.lihan.kardo.core.domain.SupporterPurchaseLaunchResult
 import com.lihan.kardo.core.domain.SupporterRefreshOutcome
@@ -15,8 +16,12 @@ import com.lihan.kardo.core.domain.ThemePreferencesRepository
 import com.lihan.kardo.core.domain.WidgetAppearancePreferencesRepository
 import com.lihan.kardo.core.domain.WidgetBrandPillConfig
 import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.domain.BarcodeBackupRepository
 import com.lihan.kardo.feature.barcode.domain.WidgetSyncNotifier
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeExportPayload
 import com.lihan.kardo.feature.barcode.presentation.R
+import com.lihan.kardo.feature.barcode.presentation.backup.BarcodeBackupUiMessageMapper
+import com.lihan.kardo.feature.barcode.presentation.backup.buildDefaultBackupFileName
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +35,7 @@ class SettingsViewModel(
     private val widgetAppearancePreferencesRepository: WidgetAppearancePreferencesRepository,
     private val appIconRepository: AppIconRepository,
     private val supporterRepository: SupporterRepository,
+    private val barcodeBackupRepository: BarcodeBackupRepository,
     private val widgetSyncNotifier: WidgetSyncNotifier,
     private val appBuildInfo: AppBuildInfo
 ) : ViewModel() {
@@ -41,6 +47,8 @@ class SettingsViewModel(
     }
 
     private val activeSheet = MutableStateFlow(ActiveSettingsSheet.NONE)
+    private val isBackupOperationInProgress = MutableStateFlow(false)
+    private var pendingExportPayload: BarcodeExportPayload? = null
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
@@ -77,8 +85,9 @@ class SettingsViewModel(
     val state = combine(
         appearanceState,
         supporterRepository.observeEntitlement(),
-        activeSheet
-    ) { appearance, entitlement, sheet ->
+        activeSheet,
+        isBackupOperationInProgress
+    ) { appearance, entitlement, sheet, isBackupBusy ->
         SettingsState(
             themeMode = appearance.themeMode,
             themePack = appearance.themePack,
@@ -92,6 +101,7 @@ class SettingsViewModel(
             isDebugOverrideEnabled = entitlement.isDebugOverrideEnabled,
             isSupporterSheetVisible = sheet == ActiveSettingsSheet.SUPPORTER_UNLOCK && !entitlement.isSupporter,
             isDeveloperNoteSheetVisible = sheet == ActiveSettingsSheet.DEVELOPER_NOTE && entitlement.isSupporter,
+            isBackupOperationInProgress = isBackupBusy,
             appVersionName = appBuildInfo.versionName,
             isDebugBuild = appBuildInfo.isDebug
         )
@@ -241,8 +251,99 @@ class SettingsViewModel(
             SettingsAction.OnDismissError -> {
                 supporterRepository.clearError()
             }
+
+            SettingsAction.OnExportBackupClick -> {
+                if (isBackupOperationInProgress.value) return
+                isBackupOperationInProgress.value = true
+                viewModelScope.launch {
+                    when (val result = barcodeBackupRepository.exportBarcodes()) {
+                        is Result.Success -> {
+                            pendingExportPayload = result.data
+                            _events.send(
+                                SettingsEvent.LaunchExportDocument(buildDefaultBackupFileName())
+                            )
+                        }
+
+                        is Result.Error -> {
+                            pendingExportPayload = null
+                            isBackupOperationInProgress.value = false
+                            _events.send(
+                                SettingsEvent.ShowMessage(
+                                    BarcodeBackupUiMessageMapper.formatError(result.error)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+
+            SettingsAction.OnExportWriteSuccess -> {
+                val exportedCount = pendingExportPayload?.exportedCount ?: 0
+                pendingExportPayload = null
+                isBackupOperationInProgress.value = false
+                viewModelScope.launch {
+                    _events.send(
+                        SettingsEvent.ShowMessage(
+                            BarcodeBackupUiMessageMapper.formatExportSuccess(exportedCount)
+                        )
+                    )
+                }
+            }
+
+            SettingsAction.OnExportCancelled -> {
+                pendingExportPayload = null
+                isBackupOperationInProgress.value = false
+            }
+
+            is SettingsAction.OnExportWriteError -> {
+                pendingExportPayload = null
+                isBackupOperationInProgress.value = false
+                viewModelScope.launch {
+                    _events.send(
+                        SettingsEvent.ShowMessage(
+                            BarcodeBackupUiMessageMapper.formatError(action.error)
+                        )
+                    )
+                }
+            }
+
+            SettingsAction.OnImportBackupClick -> {
+                if (isBackupOperationInProgress.value) return
+                isBackupOperationInProgress.value = true
+                viewModelScope.launch {
+                    _events.send(SettingsEvent.LaunchImportDocument)
+                }
+            }
+
+            is SettingsAction.OnImportContentLoaded -> {
+                viewModelScope.launch {
+                    val message = when (val result = barcodeBackupRepository.importBarcodes(action.rawJson)) {
+                        is Result.Success -> BarcodeBackupUiMessageMapper.formatImportSummary(result.data)
+                        is Result.Error -> BarcodeBackupUiMessageMapper.formatError(result.error)
+                    }
+                    isBackupOperationInProgress.value = false
+                    _events.send(SettingsEvent.ShowMessage(message))
+                }
+            }
+
+            SettingsAction.OnImportCancelled -> {
+                isBackupOperationInProgress.value = false
+            }
+
+            is SettingsAction.OnImportIoError -> {
+                isBackupOperationInProgress.value = false
+                viewModelScope.launch {
+                    _events.send(
+                        SettingsEvent.ShowMessage(
+                            BarcodeBackupUiMessageMapper.formatError(action.error)
+                        )
+                    )
+                }
+            }
         }
     }
+
+    fun peekPendingExportJson(): String? = pendingExportPayload?.json
 
     fun onPurchaseLaunchResult(result: SupporterPurchaseLaunchResult) {
         when (result) {

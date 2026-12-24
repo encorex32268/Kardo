@@ -194,6 +194,14 @@ This pattern is optional — apply it when the project requires offline support.
 
 ---
 
+## File Organization & Model Documentation
+
+- **Separate interfaces from implementations**: Always place an `interface` and its concrete implementation class in separate `.kt` files (e.g., `BackupDocumentIo.kt` and `ContentResolverBackupDocumentIo.kt`) — never combine them in one file.
+- **One file per model / DTO**: When defining multiple models (`data class`, `enum class`, DTOs), split them into separate files instead of grouping them in a single `*Models.kt` or mixing them into a codec/repository file.
+- **Briefly document non-obvious models**: Add concise KDoc or inline comments when a model, DTO, or field name isn't self-explanatory (e.g., fallback behavior, units, schema constraints, or edge cases).
+
+---
+
 ## Naming Conventions
 
 | Thing | Convention | Example |

@@ -7,6 +7,7 @@ import com.lihan.kardo.core.domain.SupporterError
 import com.lihan.kardo.core.domain.SupporterPurchaseState
 import com.lihan.kardo.core.domain.ThemeMode
 import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
 
 @Immutable
 data class SettingsState(
@@ -22,6 +23,7 @@ data class SettingsState(
     val isDebugOverrideEnabled: Boolean = false,
     val isSupporterSheetVisible: Boolean = false,
     val isDeveloperNoteSheetVisible: Boolean = false,
+    val isBackupOperationInProgress: Boolean = false,
     val appVersionName: String = "",
     val isDebugBuild: Boolean = false
 )
@@ -42,10 +44,20 @@ sealed interface SettingsAction {
     data object OnRestorePurchaseClick : SettingsAction
     data class OnToggleDebugSupporter(val enabled: Boolean) : SettingsAction
     data object OnDismissError : SettingsAction
+    data object OnExportBackupClick : SettingsAction
+    data object OnExportWriteSuccess : SettingsAction
+    data object OnExportCancelled : SettingsAction
+    data class OnExportWriteError(val error: BarcodeBackupError) : SettingsAction
+    data object OnImportBackupClick : SettingsAction
+    data class OnImportContentLoaded(val rawJson: String) : SettingsAction
+    data object OnImportCancelled : SettingsAction
+    data class OnImportIoError(val error: BarcodeBackupError) : SettingsAction
 }
 
 sealed interface SettingsEvent {
     data object NavigateBack : SettingsEvent
     data object LaunchSupporterPurchase : SettingsEvent
+    data class LaunchExportDocument(val suggestedFileName: String) : SettingsEvent
+    data object LaunchImportDocument : SettingsEvent
     data class ShowMessage(val message: UiText) : SettingsEvent
 }

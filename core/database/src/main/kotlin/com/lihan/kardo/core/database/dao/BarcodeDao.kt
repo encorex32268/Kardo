@@ -17,8 +17,14 @@ interface BarcodeDao {
     @Query("SELECT * FROM barcodes WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): BarcodeEntity?
 
+    @Query("SELECT * FROM barcodes ORDER BY createdAtEpochMillis ASC")
+    suspend fun getAll(): List<BarcodeEntity>
+
     @Upsert
     suspend fun upsert(entity: BarcodeEntity)
+
+    @Upsert
+    suspend fun upsertAll(entities: List<BarcodeEntity>)
 
     @Query("DELETE FROM barcodes WHERE id = :id")
     suspend fun deleteById(id: String)
