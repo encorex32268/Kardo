@@ -56,9 +56,16 @@
   - 依輸入內容是否帶有前導斜線 `/` 自動識別：以 `/` 開頭判定為電子發票載具（**Code 39**），其餘判定為一般會員條碼（**Code 128**）。
 - **高亮掃描預覽頁（`BarcodePreviewScreen`）**：
   - 進入或回到前景時自動將螢幕亮度調至最大，離開或暫停時自動還原原本亮度，並強制維持純白底（`#FFFFFF`）與深墨線條（`#18181B`）。
-- **Tactile Neo-Pop 設計系統與雙色主題**：
+- **Tactile Neo-Pop 設計系統與多款主題**：
   - 支援 **Light Mode（暖奶油畫布）** 與 **Dark Mode（深墨實體卡匣）** 一鍵切換（停用 Dynamic Color 以保持品牌識別與掃描對比）。
+  - 內建 **6 款主題包**（`Classic` 預設免費，以及 5 款贊助者主題：`Retro Receipt`、`Pocket Console`、`Matcha Paper`、`Cyber Pop`、`Berry Soda`），所有主題皆維持掃描優先白底條碼區。
   - 提供 **24 款單色圖示**（發票載具、7-ELEVEN、全家 FamilyMart、全聯 PX Mart 與 20 款 Lucide 生活分類圖示）與 **10 種高對比糖果色票** 自由搭配。
+- **設定頁與贊助者方案（`SettingsScreen` / Google Play Billing）**：
+  - 免費方案可於主畫面與桌面小工具同時顯示最多 5 張卡片；一次買斷贊助即可解鎖無上限顯示、5 款額外主題包、**6 款限定 App Icon**（透過 `activity-alias` 動態切換）與**自訂桌面小工具品牌膠囊**（文字與顏色），並支援恢復購買與開發者筆記。
+- **JSON 備份匯出與合併匯入**：
+  - 支援於設定頁將所有條碼匯出為 JSON 備份檔，並可匯入既有備份進行合併（保留既有資料並回報匯入結果）。
+- **橫向與平板響應式排版**：
+  - 支援橫向螢幕與平板裝置的最大寬度約束與捲動操作。
 - **離線優先本地儲存與即時同步**：
   - 所有條碼資料皆儲存於本地 Room 資料庫，主題與小工具選取狀態透過 DataStore 持久化；App 內異動即時同步至桌面小工具。
 
@@ -75,7 +82,8 @@
 | **架構與導覽** | MVI + Clean Architecture · Navigation Compose `2.9.0`（Type-safe + Kotlinx Serialization `1.8.1`） |
 | **資料與 DI** | Room `2.7.2`（KSP `2.3.6`）· DataStore Preferences `1.1.1` · Koin `4.1.0` |
 | **條碼編碼** | ZXing Core `3.5.3`（Code 39 / Code 128） |
-| **單元測試** | `kotlin.test` · AssertK `0.28.1` · `kotlinx-coroutines-test` `1.10.2` |
+| **內購與贊助** | Google Play Billing `9.2.1`（`billing-ktx`） |
+| **測試** | `kotlin.test` · AssertK `0.28.1` · `kotlinx-coroutines-test` `1.10.2` · Compose UI Test · Espresso `3.7.0` |
 
 ---
 
@@ -83,19 +91,19 @@
 
 ```text
 Kardo
-├── app                         # Application 進入點、Koin 初始化、MainActivity、Deep Link 路由
+├── app                         # Application 進入點、Koin 初始化、MainActivity、Deep Link 路由、動態 App Icon（activity-alias）
 ├── build-logic/convention      # 共用 Gradle Convention Plugins（Android / Compose / Feature / Room）
 ├── core
-│   ├── domain                  # Result<T, E>、DataError、ThemeMode、ThemePreferencesRepository
-│   ├── data                    # DataStoreThemePreferencesRepository
+│   ├── domain                  # Result<T, E>、DataError、ThemeMode、AppThemePack、AppIcon、WidgetBrandPillConfig、SupporterEntitlement
+│   ├── data                    # DataStoreThemePreferencesRepository、DataStoreWidgetAppearancePreferencesRepository、PlayBillingSupporterRepository
 │   ├── database                # Room KardoDatabase、BarcodeDao、BarcodeEntity
 │   ├── presentation            # UiText、ObserveAsEvents、DataErrorToText
 │   └── designsystem            # Tactile Neo-Pop 色彩/字體/圓角/陰影 Tokens、基礎元件與 24 款圖示
 └── feature
     ├── barcode
-    │   ├── domain              # BarcodeItem、格式自動偵測、驗證器、ZXing 編碼介面
-    │   ├── data                # RoomBarcodeRepository、HomePreferencesRepository、Mappers
-    │   └── presentation        # KardoHomeScreen、KardoListScreen、CreateEditScreen、BarcodePreviewScreen
+    │   ├── domain              # BarcodeItem、格式自動偵測、驗證器、ZXing 編碼介面、BarcodeBackupRepository
+    │   ├── data                # OfflineFirstBarcodeRepository、DataStoreHomePreferencesRepository、DefaultBarcodeBackupRepository（JSON 編解碼）、Mappers
+    │   └── presentation        # KardoHomeScreen、KardoListScreen、CreateEditScreen、BarcodePreviewScreen、SettingsScreen
     └── widget                  # KardoWidget、KardoWidgetContent、WidgetStateResolver、Bitmap 渲染與同步
 ```
 
@@ -110,7 +118,7 @@ Kardo
 
 ## 下載安裝 (Download)
 
-可前往 [GitHub Releases](https://github.com/encorex32268/Kardo/releases/latest) 下載最新版本的 `Kardo-v1.0.0-debug.apk` 直接安裝測試。
+可前往 [GitHub Releases](https://github.com/encorex32268/Kardo/releases/latest) 下載最新版本的 APK 安裝測試。
 
 ---
 
@@ -124,8 +132,11 @@ cd Kardo
 # 建置 Debug APK
 ./gradlew assembleDebug
 
-# 執行全部單元測試
-./gradlew testDebugUnitTest
+# 執行全部單元測試（含純 JVM 模組）
+./gradlew testDebugUnitTest :core:domain:test :feature:barcode:domain:test
+
+# 執行 UI / E2E 測試（需連線模擬器或實體裝置）
+./gradlew :app:connectedDebugAndroidTest
 ```
 
 ---
