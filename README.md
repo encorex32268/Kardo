@@ -6,6 +6,7 @@
 
 **結帳不開 App，桌面小工具一秒切換載具與會員條碼。**
 
+[![Google Play](https://img.shields.io/badge/Google%20Play-Download-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.lihan.kardo)
 [![Android CI](https://github.com/encorex32268/Kardo/actions/workflows/android-ci.yml/badge.svg)](https://github.com/encorex32268/Kardo/actions/workflows/android-ci.yml)
 [![Release](https://img.shields.io/github/v/release/encorex32268/Kardo)](https://github.com/encorex32268/Kardo/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -118,7 +119,8 @@ Kardo
 
 ## 下載安裝 (Download)
 
-可前往 [GitHub Releases](https://github.com/encorex32268/Kardo/releases/latest) 下載最新版本的 APK 安裝測試。
+- **Google Play 商店**：[前往 Google Play 下載 Kardo](https://play.google.com/store/apps/details?id=com.lihan.kardo)
+- **GitHub Releases**：亦可前往 [GitHub Releases](https://github.com/encorex32268/Kardo/releases/latest) 下載最新版本的 APK。
 
 ---
 
