@@ -1,9 +1,12 @@
 package com.lihan.kardo.feature.barcode.presentation.mapper
 
+import androidx.annotation.StringRes
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeScanError
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
 import com.lihan.kardo.feature.barcode.presentation.R
@@ -93,5 +96,20 @@ fun BarcodeValidationError.toUiText(): UiText = when (this) {
     BarcodeValidationError.EMPTY_CODE -> UiText.StringResource(R.string.error_empty_code)
     BarcodeValidationError.INVALID_CODE39_CHAR -> UiText.StringResource(R.string.error_invalid_code39)
     BarcodeValidationError.INVALID_CODE128_CHAR -> UiText.StringResource(R.string.error_invalid_code128)
+    BarcodeValidationError.INVALID_EAN13 -> UiText.StringResource(R.string.error_invalid_ean13)
     BarcodeValidationError.ENCODING_FAILED -> UiText.StringResource(R.string.error_encoding_failed)
+}
+
+@StringRes
+fun BarcodeFormat.toBadgeLabelRes(): Int = when (this) {
+    BarcodeFormat.CODE_39 -> R.string.badge_carrier_code39
+    BarcodeFormat.CODE_128 -> R.string.badge_member_code128
+    BarcodeFormat.EAN_13 -> R.string.badge_member_ean13
+}
+
+fun BarcodeScanError.toUiText(): UiText = when (this) {
+    BarcodeScanError.NO_SUPPORTED_BARCODE_FOUND -> UiText.StringResource(R.string.scan_error_no_supported_barcode)
+    BarcodeScanError.IMAGE_DECODE_FAILED -> UiText.StringResource(R.string.scan_error_image_decode_failed)
+    BarcodeScanError.SCANNER_UNAVAILABLE -> UiText.StringResource(R.string.scan_error_scanner_unavailable)
+    BarcodeScanError.SCAN_FAILED -> UiText.StringResource(R.string.scan_error_failed)
 }

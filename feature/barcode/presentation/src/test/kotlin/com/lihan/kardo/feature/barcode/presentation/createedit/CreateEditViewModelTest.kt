@@ -12,12 +12,17 @@ import assertk.assertions.isTrue
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.domain.DataError
+import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.core.domain.SubscriptionPlan
 import com.lihan.kardo.feature.barcode.domain.ZxingBarcodeMatrixEncoder
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeScanError
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
+import com.lihan.kardo.feature.barcode.domain.model.ScannedBarcodeCandidate
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeImageDecoder
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeMatrixEncoder
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeSubscriptionRepository
@@ -55,7 +60,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("   "))
@@ -74,7 +80,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnIconSelect(KardoCardIcon.Invoice))
@@ -111,7 +118,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "edit-1")),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         assertThat(viewModel.state.value.isEditMode).isTrue()
@@ -132,7 +140,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = FakeBarcodeRepository(),
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         assertThat(viewModel.state.value.showIconPickerSheet).isFalse()
@@ -168,7 +177,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("6th Card"))
@@ -188,7 +198,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("5th Card"))
@@ -210,7 +221,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "5")),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
         editSelectedVm.onAction(CreateEditAction.OnTitleChange("Updated 5"))
         editSelectedVm.onAction(CreateEditAction.OnSaveClick)
@@ -220,7 +232,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "6")),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE)
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
         editUnselectedVm.onAction(CreateEditAction.OnTitleChange("Updated 6"))
         editUnselectedVm.onAction(CreateEditAction.OnSaveClick)
@@ -234,7 +247,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.PRO)
+            subscriptionRepository = FakeSubscriptionRepository(SubscriptionPlan.PRO),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("6th Pro Card"))
@@ -274,7 +288,8 @@ class CreateEditViewModelTest {
             savedStateHandle = savedStateHandle,
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         assertThat(viewModel.state.value.isLoading).isFalse()
@@ -290,7 +305,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = FakeBarcodeRepository(),
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("   "))
@@ -314,7 +330,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange(" ☕ 咖啡卡 👨‍👩‍👧‍👦 "))
@@ -332,7 +349,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = repository,
             barcodeMatrixEncoder = encoder,
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(CreateEditAction.OnTitleChange("Card"))
@@ -354,7 +372,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = createRepo,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
         val createEvents = mutableListOf<CreateEditEvent>()
         backgroundScope.launch(testDispatcher) { createVm.events.collect { createEvents += it } }
@@ -375,7 +394,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "edit-1")),
             barcodeRepository = editRepo,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
         val editEvents = mutableListOf<CreateEditEvent>()
         backgroundScope.launch(testDispatcher) { editVm.events.collect { editEvents += it } }
@@ -395,7 +415,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "missing-id")),
             barcodeRepository = FakeBarcodeRepository(),
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
 
         assertThat(viewModel.state.value.isLoading).isFalse()
@@ -407,7 +428,8 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(),
             barcodeRepository = FakeBarcodeRepository(),
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
         createVm.onAction(CreateEditAction.OnDeleteClick)
         assertThat(createVm.state.value.showDeleteConfirmation).isFalse()
@@ -423,12 +445,170 @@ class CreateEditViewModelTest {
             savedStateHandle = SavedStateHandle(mapOf("barcodeId" to "edit-1")),
             barcodeRepository = editRepo,
             barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
-            subscriptionRepository = FakeSubscriptionRepository()
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
         )
         editVm.onAction(CreateEditAction.OnDeleteClick)
         assertThat(editVm.state.value.showDeleteConfirmation).isTrue()
         editVm.onAction(CreateEditAction.OnDismissDelete)
         assertThat(editVm.state.value.showDeleteConfirmation).isFalse()
         assertThat(editRepo.currentItems).isEqualTo(listOf(existing))
+    }
+
+    @Test
+    fun `camera scan locks 13-digit CODE_128 and manual edit clears explicitFormat`() = runTest {
+        val repository = FakeBarcodeRepository()
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = savedStateHandle,
+            barcodeRepository = repository,
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
+        )
+
+        viewModel.onAction(
+            CreateEditAction.OnCameraScanResult(
+                ScannedBarcodeCandidate("4710088431233", BarcodeFormat.CODE_128)
+            )
+        )
+
+        assertThat(viewModel.state.value.code).isEqualTo("4710088431233")
+        assertThat(viewModel.state.value.explicitFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(viewModel.state.value.detectedFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(savedStateHandle.get<String>("draft_explicit_format")).isEqualTo("CODE_128")
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("Locked Card"))
+        viewModel.onAction(CreateEditAction.OnSaveClick)
+        assertThat(repository.currentItems.single().explicitFormat).isEqualTo(BarcodeFormat.CODE_128)
+
+        viewModel.onAction(CreateEditAction.OnCodeChange("4710088431233"))
+        assertThat(viewModel.state.value.explicitFormat).isNull()
+        assertThat(viewModel.state.value.detectedFormat).isEqualTo(BarcodeFormat.EAN_13)
+        assertThat(savedStateHandle.get<String>("draft_explicit_format")).isNull()
+    }
+
+    @Test
+    fun `non-empty code triggers overwrite confirmation only when differing, and preserves title and icon`() = runTest {
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
+        )
+
+        viewModel.onAction(CreateEditAction.OnTitleChange("My Card"))
+        viewModel.onAction(CreateEditAction.OnIconSelect(KardoCardIcon.Coffee))
+        viewModel.onAction(CreateEditAction.OnToneSelect(KardoCardTone.Mint))
+        viewModel.onAction(CreateEditAction.OnCodeChange("4710088431233"))
+
+        // Same code and same effective format -> skips confirmation
+        viewModel.onAction(
+            CreateEditAction.OnCameraScanResult(
+                ScannedBarcodeCandidate("4710088431233", BarcodeFormat.EAN_13)
+            )
+        )
+        assertThat(viewModel.state.value.pendingOverwriteCandidate).isNull()
+        assertThat(viewModel.state.value.explicitFormat).isEqualTo(BarcodeFormat.EAN_13)
+
+        // Same code but different format -> asks confirmation
+        val differentFormat = ScannedBarcodeCandidate("4710088431233", BarcodeFormat.CODE_128)
+        viewModel.onAction(CreateEditAction.OnCameraScanResult(differentFormat))
+        assertThat(viewModel.state.value.pendingOverwriteCandidate).isEqualTo(differentFormat)
+        assertThat(viewModel.state.value.explicitFormat).isEqualTo(BarcodeFormat.EAN_13)
+
+        // Dismiss keeps original
+        viewModel.onAction(CreateEditAction.OnDismissOverwrite)
+        assertThat(viewModel.state.value.pendingOverwriteCandidate).isNull()
+        assertThat(viewModel.state.value.explicitFormat).isEqualTo(BarcodeFormat.EAN_13)
+
+        // Confirm applies only code & explicitFormat
+        val newCandidate = ScannedBarcodeCandidate("/ab12cd", BarcodeFormat.CODE_39)
+        viewModel.onAction(CreateEditAction.OnCameraScanResult(newCandidate))
+        assertThat(viewModel.state.value.pendingOverwriteCandidate?.rawValue).isEqualTo("/AB12CD")
+        viewModel.onAction(CreateEditAction.OnConfirmOverwrite)
+        assertThat(viewModel.state.value.code).isEqualTo("/AB12CD")
+        assertThat(viewModel.state.value.explicitFormat).isEqualTo(BarcodeFormat.CODE_39)
+        assertThat(viewModel.state.value.title).isEqualTo("My Card")
+        assertThat(viewModel.state.value.selectedIcon).isEqualTo(KardoCardIcon.Coffee)
+        assertThat(viewModel.state.value.selectedTone).isEqualTo(KardoCardTone.Mint)
+    }
+
+    @Test
+    fun `image decoding handles single candidate, multi candidates, empty, and error`() = runTest {
+        val decoder = FakeBarcodeImageDecoder()
+        val viewModel = CreateEditViewModel(
+            savedStateHandle = SavedStateHandle(),
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = decoder
+        )
+
+        // Single candidate applies directly when field empty
+        decoder.result = Result.Success(
+            listOf(ScannedBarcodeCandidate("4710088431233", BarcodeFormat.EAN_13))
+        )
+        viewModel.onAction(CreateEditAction.OnImagePicked("content://img/1"))
+        assertThat(viewModel.state.value.isDecodingImage).isFalse()
+        assertThat(viewModel.state.value.code).isEqualTo("4710088431233")
+        assertThat(viewModel.state.value.explicitFormat).isEqualTo(BarcodeFormat.EAN_13)
+
+        // Multiple candidates open picker sheet
+        val multi = listOf(
+            ScannedBarcodeCandidate("/7K9P2M8", BarcodeFormat.CODE_39),
+            ScannedBarcodeCandidate("OP98210473", BarcodeFormat.CODE_128)
+        )
+        decoder.result = Result.Success(multi)
+        viewModel.onAction(CreateEditAction.OnImagePicked("content://img/2"))
+        assertThat(viewModel.state.value.showCandidatePickerSheet).isTrue()
+        assertThat(viewModel.state.value.detectedCandidates).isEqualTo(multi)
+
+        viewModel.onAction(CreateEditAction.OnSelectScannedCandidate(multi[1]))
+        assertThat(viewModel.state.value.showCandidatePickerSheet).isFalse()
+        assertThat(viewModel.state.value.pendingOverwriteCandidate).isEqualTo(multi[1])
+        viewModel.onAction(CreateEditAction.OnDismissOverwrite)
+
+        // Empty list emits ShowMessage
+        decoder.result = Result.Success(emptyList())
+        viewModel.onAction(CreateEditAction.OnImagePicked("content://img/3"))
+        assertThat(viewModel.events.first() is CreateEditEvent.ShowMessage).isTrue()
+
+        // Decode error emits ShowMessage
+        decoder.result = Result.Error(BarcodeScanError.IMAGE_DECODE_FAILED)
+        viewModel.onAction(CreateEditAction.OnImagePicked("content://img/4"))
+        assertThat(viewModel.events.first() is CreateEditEvent.ShowMessage).isTrue()
+    }
+
+    @Test
+    fun `prefill route args and process death restore explicitFormat`() = runTest {
+        val prefillHandle = SavedStateHandle(
+            mapOf(
+                "prefilledCode" to "4710088431233",
+                "prefilledFormatKey" to "CODE_128"
+            )
+        )
+        val prefillVm = CreateEditViewModel(
+            savedStateHandle = prefillHandle,
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
+        )
+        assertThat(prefillVm.state.value.code).isEqualTo("4710088431233")
+        assertThat(prefillVm.state.value.explicitFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(prefillVm.state.value.detectedFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(prefillHandle.get<Boolean>("draft_loaded")).isEqualTo(true)
+
+        // Recreate with saved state handle after process death keeps draft_explicit_format
+        val recreatedVm = CreateEditViewModel(
+            savedStateHandle = prefillHandle,
+            barcodeRepository = FakeBarcodeRepository(),
+            barcodeMatrixEncoder = ZxingBarcodeMatrixEncoder(),
+            subscriptionRepository = FakeSubscriptionRepository(),
+            barcodeImageDecoder = FakeBarcodeImageDecoder()
+        )
+        assertThat(recreatedVm.state.value.explicitFormat).isEqualTo(BarcodeFormat.CODE_128)
     }
 }

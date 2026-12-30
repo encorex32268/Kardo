@@ -6,6 +6,8 @@ import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.domain.SubscriptionPlan
 import com.lihan.kardo.core.presentation.UiText
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeScanError
+import com.lihan.kardo.feature.barcode.domain.model.ScannedBarcodeCandidate
 
 @Immutable
 data class KardoListItemUi(
@@ -22,7 +24,10 @@ data class KardoListState(
     val items: List<KardoListItemUi> = emptyList(),
     val maxSelectedCount: Int? = SubscriptionPlan.FREE.maxSelectedBarcodes,
     val isLoading: Boolean = true,
-    val isImportingBackup: Boolean = false
+    val isImportingBackup: Boolean = false,
+    val isDecodingImage: Boolean = false,
+    val detectedCandidates: List<ScannedBarcodeCandidate> = emptyList(),
+    val showCandidatePickerSheet: Boolean = false
 ) {
     val selectedCount: Int
         get() = items.count { it.isSelectedForWidget }
@@ -40,11 +45,17 @@ sealed interface KardoListAction {
     data class OnImportContentLoaded(val rawJson: String) : KardoListAction
     data object OnImportCancelled : KardoListAction
     data class OnImportIoError(val error: BarcodeBackupError) : KardoListAction
+    data class OnCameraScanResult(val candidate: ScannedBarcodeCandidate) : KardoListAction
+    data class OnCameraScanError(val error: BarcodeScanError) : KardoListAction
+    data class OnImagePicked(val uriString: String) : KardoListAction
+    data class OnSelectScannedCandidate(val candidate: ScannedBarcodeCandidate) : KardoListAction
+    data object OnDismissCandidatePicker : KardoListAction
 }
 
 sealed interface KardoListEvent {
     data object NavigateBack : KardoListEvent
     data object NavigateToCreate : KardoListEvent
+    data class NavigateToCreateWithPrefill(val code: String, val formatKey: String) : KardoListEvent
     data class NavigateToEdit(val barcodeId: String) : KardoListEvent
     data object LaunchImportDocument : KardoListEvent
     data class ShowMessage(val message: UiText) : KardoListEvent

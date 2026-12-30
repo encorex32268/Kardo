@@ -21,7 +21,11 @@ data object KardoHomeRoute
 data object KardoListRoute
 
 @Serializable
-data class CreateEditRoute(val barcodeId: String? = null)
+data class CreateEditRoute(
+    val barcodeId: String? = null,
+    val prefilledCode: String? = null,
+    val prefilledFormatKey: String? = null
+)
 
 @Serializable
 data class BarcodePreviewRoute(val barcodeId: String)
@@ -53,6 +57,15 @@ fun NavGraphBuilder.barcodeGraph(
                 },
                 onNavigateToCreate = {
                     navController.navigate(CreateEditRoute(barcodeId = null))
+                },
+                onNavigateToCreateWithPrefill = { code, formatKey ->
+                    navController.navigate(
+                        CreateEditRoute(
+                            barcodeId = null,
+                            prefilledCode = code,
+                            prefilledFormatKey = formatKey
+                        )
+                    )
                 },
                 onNavigateToEdit = { barcodeId ->
                     navController.navigate(CreateEditRoute(barcodeId = barcodeId))

@@ -1,6 +1,9 @@
 package com.lihan.kardo.feature.barcode.presentation.createedit
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -19,17 +23,24 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lihan.kardo.core.designsystem.component.KardoAddSlot
@@ -51,11 +62,17 @@ import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 import com.lihan.kardo.core.presentation.ObserveAsEvents
 import com.lihan.kardo.core.presentation.UiText
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
+import com.lihan.kardo.feature.barcode.domain.model.ScannedBarcodeCandidate
 import com.lihan.kardo.feature.barcode.presentation.KardoTestTags
 import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.component.BarcodeDisplayCard
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxBarcodeCardWidth
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
+import com.lihan.kardo.feature.barcode.presentation.mapper.toBadgeLabelRes
+import com.lihan.kardo.feature.barcode.presentation.scanner.CameraBarcodeScanner
+import com.lihan.kardo.feature.barcode.presentation.scanner.ScannedBarcodeCandidatePickerSheet
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -64,16 +81,50 @@ fun CreateEditRoot(
     viewModel: CreateEditViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val cameraScanner = remember(context) { CameraBarcodeScanner(context) }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onAction(CreateEditAction.OnImagePicked(uri.toString()))
+        }
+    }
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             CreateEditEvent.NavigateBack -> onNavigateBack()
+            is CreateEditEvent.ShowMessage -> {
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(event.message.asString(context))
+                }
+            }
         }
     }
 
     CreateEditScreen(
         state = state,
-        onAction = viewModel::onAction
+        snackbarHostState = snackbarHostState,
+        onAction = viewModel::onAction,
+        onScanClick = {
+            cameraScanner.startScan(
+                onSuccess = { candidate ->
+                    viewModel.onAction(CreateEditAction.OnCameraScanResult(candidate))
+                },
+                onError = { error ->
+                    viewModel.onAction(CreateEditAction.OnCameraScanError(error))
+                }
+            )
+        },
+        onImportImageClick = {
+            imagePickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        }
     )
 }
 
@@ -82,7 +133,10 @@ fun CreateEditRoot(
 fun CreateEditScreen(
     state: CreateEditState,
     onAction: (CreateEditAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onScanClick: () -> Unit = {},
+    onImportImageClick: () -> Unit = {}
 ) {
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
@@ -145,6 +199,74 @@ fun CreateEditScreen(
         }
     }
 
+    val pendingOverwrite = state.pendingOverwriteCandidate
+    if (pendingOverwrite != null) {
+        Dialog(onDismissRequest = { onAction(CreateEditAction.OnDismissOverwrite) }) {
+            KardoCard(
+                variant = KardoCardVariant.WidgetContainer,
+                modifier = Modifier
+                    .widthIn(max = KardoMaxBarcodeCardWidth)
+                    .fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md)
+                ) {
+                    Text(
+                        text = stringResource(R.string.overwrite_dialog_title),
+                        style = typography.sectionTitle,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.overwrite_dialog_message,
+                            pendingOverwrite.rawValue
+                        ),
+                        style = typography.bodyLead,
+                        color = colors.textSecondary
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.md, Alignment.End)
+                    ) {
+                        KardoButton(
+                            onClick = { onAction(CreateEditAction.OnDismissOverwrite) },
+                            variant = KardoButtonVariant.Secondary,
+                            size = KardoButtonSize.Small
+                        ) {
+                            Text(
+                                text = stringResource(R.string.overwrite_dialog_cancel),
+                                style = typography.button
+                            )
+                        }
+                        KardoButton(
+                            onClick = { onAction(CreateEditAction.OnConfirmOverwrite) },
+                            variant = KardoButtonVariant.Primary,
+                            size = KardoButtonSize.Small
+                        ) {
+                            Text(
+                                text = stringResource(R.string.overwrite_dialog_confirm),
+                                style = typography.button
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (state.showCandidatePickerSheet && state.detectedCandidates.isNotEmpty()) {
+        ScannedBarcodeCandidatePickerSheet(
+            candidates = state.detectedCandidates,
+            onSelect = { candidate ->
+                onAction(CreateEditAction.OnSelectScannedCandidate(candidate))
+            },
+            onDismiss = { onAction(CreateEditAction.OnDismissCandidatePicker) }
+        )
+    }
+
     if (state.showIconPickerSheet) {
         ModalBottomSheet(
             onDismissRequest = { onAction(CreateEditAction.OnDismissIconPicker) },
@@ -191,10 +313,13 @@ fun CreateEditScreen(
         }
     }
 
+    val importActionsEnabled = !state.isDecodingImage && !state.isSaving
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.surfacePage,
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             KardoTopAppBar(
                 title = stringResource(
@@ -298,13 +423,7 @@ fun CreateEditScreen(
                                 color = colors.textPrimary
                             )
                             KardoAutoDetectBadge(
-                                label = stringResource(
-                                    if (state.isCarrierDetected) {
-                                        R.string.badge_carrier_code39
-                                    } else {
-                                        R.string.badge_member_code128
-                                    }
-                                ),
+                                label = stringResource(state.detectedFormat.toBadgeLabelRes()),
                                 modifier = Modifier.testTag(KardoTestTags.CREATE_AUTO_DETECT_BADGE)
                             )
                         }
@@ -318,15 +437,62 @@ fun CreateEditScreen(
                             modifier = Modifier.testTag(KardoTestTags.CREATE_TITLE_FIELD)
                         )
 
-                        KardoTextField(
-                            value = state.code,
-                            onValueChange = { onAction(CreateEditAction.OnCodeChange(it)) },
-                            placeholder = stringResource(R.string.label_code_placeholder),
-                            isMono = true,
-                            isError = state.codeError != null,
-                            errorMessage = state.codeError?.asString(),
-                            modifier = Modifier.testTag(KardoTestTags.CREATE_CODE_FIELD)
-                        )
+                        Column {
+                            KardoTextField(
+                                value = state.code,
+                                onValueChange = { onAction(CreateEditAction.OnCodeChange(it)) },
+                                placeholder = stringResource(R.string.label_code_placeholder),
+                                isMono = true,
+                                isError = state.codeError != null,
+                                errorMessage = state.codeError?.asString(),
+                                trailingIcon = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(end = spacing.xxs)
+                                    ) {
+                                        IconButton(
+                                            onClick = onScanClick,
+                                            enabled = importActionsEnabled,
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .testTag(KardoTestTags.CREATE_SCAN_BUTTON)
+                                        ) {
+                                            Icon(
+                                                painter = KardoIcons.ScanBarcode,
+                                                contentDescription = stringResource(R.string.cd_scan_barcode),
+                                                tint = if (importActionsEnabled) colors.textPrimary else colors.textMuted,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = onImportImageClick,
+                                            enabled = importActionsEnabled,
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .testTag(KardoTestTags.CREATE_IMPORT_IMAGE_BUTTON)
+                                        ) {
+                                            Icon(
+                                                painter = KardoIcons.PhotoLibrary,
+                                                contentDescription = stringResource(R.string.cd_import_image),
+                                                tint = if (importActionsEnabled) colors.textPrimary else colors.textMuted,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.testTag(KardoTestTags.CREATE_CODE_FIELD)
+                            )
+                            if (state.isDecodingImage) {
+                                Text(
+                                    text = stringResource(R.string.decoding_image_status),
+                                    style = typography.listSub,
+                                    color = colors.textSecondary,
+                                    modifier = Modifier
+                                        .padding(top = spacing.xs, start = spacing.xs)
+                                        .testTag(KardoTestTags.CREATE_DECODING_STATUS)
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -375,6 +541,40 @@ private fun CreateEditCreateLightPreview() {
     }
 }
 
+@Preview(name = "Create EAN-13 Light", showBackground = true)
+@Composable
+private fun CreateEditEan13LightPreview() {
+    KardoTheme(darkTheme = false) {
+        CreateEditScreen(
+            state = CreateEditState(
+                title = "會員卡",
+                code = "4710088431233",
+                detectedFormat = BarcodeFormat.EAN_13,
+                explicitFormat = BarcodeFormat.EAN_13,
+                previewModules = SamplePreviewModules
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Decoding Image Light", showBackground = true)
+@Composable
+private fun CreateEditDecodingLightPreview() {
+    KardoTheme(darkTheme = false) {
+        CreateEditScreen(
+            state = CreateEditState(
+                title = "會員卡",
+                code = "4710088431233",
+                detectedFormat = BarcodeFormat.EAN_13,
+                isDecodingImage = true,
+                previewModules = SamplePreviewModules
+            ),
+            onAction = {}
+        )
+    }
+}
+
 @Preview(name = "Edit Carrier Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Composable
 private fun CreateEditCarrierDarkPreview() {
@@ -386,7 +586,27 @@ private fun CreateEditCarrierDarkPreview() {
                 code = "/7K9P2M8",
                 selectedIcon = KardoCardIcon.Invoice,
                 selectedTone = KardoCardTone.Coral,
-                isCarrierDetected = true,
+                detectedFormat = BarcodeFormat.CODE_39,
+                previewModules = SamplePreviewModules
+            ),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Overwrite Dialog Light", showBackground = true)
+@Composable
+private fun CreateEditOverwriteLightPreview() {
+    KardoTheme(darkTheme = false) {
+        CreateEditScreen(
+            state = CreateEditState(
+                title = "手機條碼",
+                code = "/7K9P2M8",
+                detectedFormat = BarcodeFormat.CODE_39,
+                pendingOverwriteCandidate = ScannedBarcodeCandidate(
+                    rawValue = "4710088431233",
+                    format = BarcodeFormat.EAN_13
+                ),
                 previewModules = SamplePreviewModules
             ),
             onAction = {}
@@ -402,7 +622,7 @@ private fun CreateEditErrorLightPreview() {
             state = CreateEditState(
                 title = "",
                 code = "/中文",
-                isCarrierDetected = true,
+                detectedFormat = BarcodeFormat.CODE_39,
                 titleError = UiText.DynamicString("請輸入條碼名稱"),
                 codeError = UiText.DynamicString("載具僅支援英數與 - . $ / + % 符號"),
                 previewModules = SamplePreviewModules

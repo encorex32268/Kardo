@@ -21,6 +21,8 @@ desugarJdkLibs = "2.1.5"
 assertk = "0.28.1"
 zxingCore = "3.5.3"
 billing = "9.2.1"
+playServicesCodeScanner = "16.1.0"
+playServicesMlkitBarcodeScanning = "18.3.1"
 
 projectApplicationId = "com.lihan.kardo"
 projectVersionName = "1.0"
@@ -81,6 +83,9 @@ kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version
 assertk = { module = "com.willowtreeapps.assertk:assertk", version.ref = "assertk" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 google-play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
+play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "playServicesCodeScanner" }
+play-services-mlkit-barcode-scanning = { group = "com.google.android.gms", name = "play-services-mlkit-barcode-scanning", version.ref = "playServicesMlkitBarcodeScanning" }
+kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinxCoroutines" }
 
 # Gradle plugin artifacts for :build-logic:convention
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }

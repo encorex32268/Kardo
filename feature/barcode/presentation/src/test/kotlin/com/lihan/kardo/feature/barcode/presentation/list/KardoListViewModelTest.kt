@@ -9,11 +9,15 @@ import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.core.domain.SubscriptionPlan
 import com.lihan.kardo.core.presentation.UiText
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeImportSummary
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeScanError
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
+import com.lihan.kardo.feature.barcode.domain.model.ScannedBarcodeCandidate
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeBackupRepository
+import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeImageDecoder
 import com.lihan.kardo.feature.barcode.presentation.FakeBarcodeRepository
 import com.lihan.kardo.feature.barcode.presentation.FakeSubscriptionRepository
 import com.lihan.kardo.feature.barcode.presentation.R
@@ -71,7 +75,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             repository,
             FakeSubscriptionRepository(),
-            FakeBarcodeBackupRepository()
+            FakeBarcodeBackupRepository(),
+            FakeBarcodeImageDecoder()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -86,7 +91,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             FakeBarcodeRepository(),
             FakeSubscriptionRepository(),
-            FakeBarcodeBackupRepository()
+            FakeBarcodeBackupRepository(),
+            FakeBarcodeImageDecoder()
         )
 
         viewModel.onAction(KardoListAction.OnAddClick)
@@ -117,7 +123,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             repository,
             FakeSubscriptionRepository(SubscriptionPlan.FREE),
-            FakeBarcodeBackupRepository()
+            FakeBarcodeBackupRepository(),
+            FakeBarcodeImageDecoder()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -139,7 +146,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             repository,
             FakeSubscriptionRepository(SubscriptionPlan.PRO),
-            FakeBarcodeBackupRepository()
+            FakeBarcodeBackupRepository(),
+            FakeBarcodeImageDecoder()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -161,7 +169,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             FakeBarcodeRepository(),
             FakeSubscriptionRepository(SubscriptionPlan.FREE),
-            backupRepo
+            backupRepo,
+            FakeBarcodeImageDecoder()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -207,7 +216,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             repository,
             FakeSubscriptionRepository(SubscriptionPlan.FREE),
-            FakeBarcodeBackupRepository()
+            FakeBarcodeBackupRepository(),
+            FakeBarcodeImageDecoder()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -226,7 +236,8 @@ class KardoListViewModelTest {
         val viewModel = KardoListViewModel(
             FakeBarcodeRepository(),
             FakeSubscriptionRepository(SubscriptionPlan.FREE),
-            backupRepo
+            backupRepo,
+            FakeBarcodeImageDecoder()
         )
         backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
 
@@ -251,5 +262,70 @@ class KardoListViewModelTest {
         val noneMsg = (viewModel.events.first() as KardoListEvent.ShowMessage).message as UiText.StringResource
         assertThat(noneMsg.id).isEqualTo(R.string.backup_message_import_none)
         assertThat(noneMsg.args.toList()).isEqualTo(listOf<Any>(1, 2))
+    }
+
+    @Test
+    fun `quick camera scan and image import navigate to create with prefill without blocking duplicates`() = runTest {
+        val existing = BarcodeItem(
+            id = "dup-1",
+            title = "Existing",
+            code = "4710088431233",
+            icon = BarcodeIconKey.STORE,
+            tone = BarcodeToneKey.YELLOW,
+            isSelectedForWidget = true,
+            createdAtEpochMillis = 100L
+        )
+        val decoder = FakeBarcodeImageDecoder()
+        val viewModel = KardoListViewModel(
+            FakeBarcodeRepository(listOf(existing)),
+            FakeSubscriptionRepository(SubscriptionPlan.FREE),
+            FakeBarcodeBackupRepository(),
+            decoder
+        )
+        backgroundScope.launch(testDispatcher) { viewModel.state.collect {} }
+
+        // Camera scan with duplicate code still navigates to create with explicit format
+        viewModel.onAction(
+            KardoListAction.OnCameraScanResult(
+                ScannedBarcodeCandidate("4710088431233", BarcodeFormat.CODE_128)
+            )
+        )
+        assertThat(viewModel.events.first()).isEqualTo(
+            KardoListEvent.NavigateToCreateWithPrefill("4710088431233", "CODE_128")
+        )
+
+        // Single image decode navigates directly
+        decoder.result = Result.Success(
+            listOf(ScannedBarcodeCandidate("/ab12cd", BarcodeFormat.CODE_39))
+        )
+        viewModel.onAction(KardoListAction.OnImagePicked("content://img/1"))
+        assertThat(viewModel.state.value.isDecodingImage).isFalse()
+        assertThat(viewModel.events.first()).isEqualTo(
+            KardoListEvent.NavigateToCreateWithPrefill("/AB12CD", "CODE_39")
+        )
+
+        // Multi-candidate opens sheet and selection navigates
+        val candidates = listOf(
+            ScannedBarcodeCandidate("/7K9P2M8", BarcodeFormat.CODE_39),
+            ScannedBarcodeCandidate("4710088431233", BarcodeFormat.EAN_13)
+        )
+        decoder.result = Result.Success(candidates)
+        viewModel.onAction(KardoListAction.OnImagePicked("content://img/2"))
+        assertThat(viewModel.state.value.showCandidatePickerSheet).isTrue()
+        assertThat(viewModel.state.value.detectedCandidates).isEqualTo(candidates)
+
+        viewModel.onAction(KardoListAction.OnSelectScannedCandidate(candidates[1]))
+        assertThat(viewModel.state.value.showCandidatePickerSheet).isFalse()
+        assertThat(viewModel.events.first()).isEqualTo(
+            KardoListEvent.NavigateToCreateWithPrefill("4710088431233", "EAN_13")
+        )
+
+        // Empty / error emit ShowMessage
+        decoder.result = Result.Error(BarcodeScanError.NO_SUPPORTED_BARCODE_FOUND)
+        viewModel.onAction(KardoListAction.OnImagePicked("content://img/3"))
+        assertThat(viewModel.events.first() is KardoListEvent.ShowMessage).isTrue()
+
+        viewModel.onAction(KardoListAction.OnCameraScanError(BarcodeScanError.SCANNER_UNAVAILABLE))
+        assertThat(viewModel.events.first() is KardoListEvent.ShowMessage).isTrue()
     }
 }

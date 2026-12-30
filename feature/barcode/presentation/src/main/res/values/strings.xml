@@ -114,6 +114,19 @@
     <string name="label_code_placeholder">條碼內容（有加 / 自動視為載具）</string>
     <string name="badge_carrier_code39">載具 · Code 39</string>
     <string name="badge_member_code128">條碼 · Code 128</string>
+    <string name="badge_member_ean13">條碼 · EAN-13</string>
+    <string name="cd_scan_barcode">掃描條碼</string>
+    <string name="cd_import_image">從相簿匯入條碼</string>
+    <string name="decoding_image_status">正在辨識圖片條碼…</string>
+    <string name="overwrite_dialog_title">覆蓋目前的條碼內容？</string>
+    <string name="overwrite_dialog_message">將以偵測到的條碼「%1$s」覆蓋目前輸入的內容，名稱與圖示不會變更。</string>
+    <string name="overwrite_dialog_confirm">覆蓋</string>
+    <string name="overwrite_dialog_cancel">取消</string>
+    <string name="scan_candidate_picker_title">選擇偵測到的條碼</string>
+    <string name="scan_error_no_supported_barcode">未偵測到支援的條碼（僅支援 Code 39、Code 128、EAN-13）</string>
+    <string name="scan_error_image_decode_failed">無法辨識圖片中的條碼，請確認圖片清晰度或改用手動輸入</string>
+    <string name="scan_error_scanner_unavailable">掃描服務暫時無法使用，請稍後再試或改用手動輸入</string>
+    <string name="scan_error_failed">掃描失敗，請再試一次或改用手動輸入</string>
     <string name="action_save">儲存卡片</string>
     <string name="action_delete">刪除</string>
     <string name="delete_dialog_title">確定要刪除此條碼嗎？</string>
@@ -128,6 +141,7 @@
     <string name="error_empty_code">請輸入條碼內容</string>
     <string name="error_invalid_code39">載具僅支援英數與 - . $ / + % 符號</string>
     <string name="error_invalid_code128">會員條碼僅支援標準 ASCII 字元</string>
+    <string name="error_invalid_ean13">EAN-13 條碼必須為 13 碼數字且通過檢查碼驗證</string>
     <string name="error_encoding_failed">無法產生條碼，請檢查內容格式</string>
 
     <!-- Barcode Preview -->

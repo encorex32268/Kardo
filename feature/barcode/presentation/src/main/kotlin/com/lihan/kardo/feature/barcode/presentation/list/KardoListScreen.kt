@@ -2,6 +2,7 @@ package com.lihan.kardo.feature.barcode.presentation.list
 
 import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +52,7 @@ import com.lihan.kardo.core.designsystem.component.KardoFloatingActionButton
 import com.lihan.kardo.core.designsystem.component.KardoSyncChip
 import com.lihan.kardo.core.designsystem.component.KardoTopAppBar
 import com.lihan.kardo.core.designsystem.icon.KardoCardIcon
+import com.lihan.kardo.core.designsystem.icon.KardoIcons
 import com.lihan.kardo.core.designsystem.modifier.tactileBorderedSurface
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
@@ -61,6 +63,8 @@ import com.lihan.kardo.feature.barcode.presentation.R
 import com.lihan.kardo.feature.barcode.presentation.backup.BACKUP_IMPORT_MIME_TYPES
 import com.lihan.kardo.feature.barcode.presentation.backup.BackupDocumentIo
 import com.lihan.kardo.feature.barcode.presentation.component.KardoMaxContentWidth
+import com.lihan.kardo.feature.barcode.presentation.scanner.CameraBarcodeScanner
+import com.lihan.kardo.feature.barcode.presentation.scanner.ScannedBarcodeCandidatePickerSheet
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -69,6 +73,7 @@ import org.koin.compose.koinInject
 fun KardoListRoot(
     onNavigateBack: () -> Unit,
     onNavigateToCreate: () -> Unit,
+    onNavigateToCreateWithPrefill: (String, String) -> Unit,
     onNavigateToEdit: (String) -> Unit,
     viewModel: KardoListViewModel = koinViewModel(),
     backupDocumentIo: BackupDocumentIo = koinInject()
@@ -77,6 +82,7 @@ fun KardoListRoot(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    val cameraScanner = remember(context) { CameraBarcodeScanner(context) }
 
     val importDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -93,10 +99,22 @@ fun KardoListRoot(
         }
     }
 
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onAction(KardoListAction.OnImagePicked(uri.toString()))
+        }
+    }
+
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             KardoListEvent.NavigateBack -> onNavigateBack()
             KardoListEvent.NavigateToCreate -> onNavigateToCreate()
+            is KardoListEvent.NavigateToCreateWithPrefill -> {
+                onNavigateToCreateWithPrefill(event.code, event.formatKey)
+            }
+
             is KardoListEvent.NavigateToEdit -> onNavigateToEdit(event.barcodeId)
             KardoListEvent.LaunchImportDocument -> {
                 importDocumentLauncher.launch(BACKUP_IMPORT_MIME_TYPES)
@@ -114,7 +132,22 @@ fun KardoListRoot(
     KardoListScreen(
         state = state,
         snackbarHostState = snackbarHostState,
-        onAction = viewModel::onAction
+        onAction = viewModel::onAction,
+        onScanClick = {
+            cameraScanner.startScan(
+                onSuccess = { candidate ->
+                    viewModel.onAction(KardoListAction.OnCameraScanResult(candidate))
+                },
+                onError = { error ->
+                    viewModel.onAction(KardoListAction.OnCameraScanError(error))
+                }
+            )
+        },
+        onImportImageClick = {
+            imagePickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        }
     )
 }
 
@@ -123,11 +156,23 @@ fun KardoListScreen(
     state: KardoListState,
     onAction: (KardoListAction) -> Unit,
     modifier: Modifier = Modifier,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onScanClick: () -> Unit = {},
+    onImportImageClick: () -> Unit = {}
 ) {
     val colors = KardoTheme.colors
     val spacing = KardoTheme.spacing
     val typography = KardoTheme.typography
+
+    if (state.showCandidatePickerSheet && state.detectedCandidates.isNotEmpty()) {
+        ScannedBarcodeCandidatePickerSheet(
+            candidates = state.detectedCandidates,
+            onSelect = { candidate ->
+                onAction(KardoListAction.OnSelectScannedCandidate(candidate))
+            },
+            onDismiss = { onAction(KardoListAction.OnDismissCandidatePicker) }
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -161,11 +206,33 @@ fun KardoListScreen(
             )
         },
         floatingActionButton = {
-            KardoFloatingActionButton(
-                onClick = { onAction(KardoListAction.OnAddClick) },
-                contentDescription = stringResource(R.string.cd_add_barcode),
-                modifier = Modifier.testTag(KardoTestTags.LIST_ADD_FAB)
-            )
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(spacing.md)
+            ) {
+                KardoFloatingActionButton(
+                    onClick = onScanClick,
+                    icon = KardoIcons.ScanBarcode,
+                    containerColor = colors.surfaceElevated,
+                    enabled = !state.isDecodingImage,
+                    contentDescription = stringResource(R.string.cd_scan_barcode),
+                    modifier = Modifier.testTag(KardoTestTags.LIST_SCAN_FAB)
+                )
+                KardoFloatingActionButton(
+                    onClick = onImportImageClick,
+                    icon = KardoIcons.PhotoLibrary,
+                    containerColor = colors.surfaceElevated,
+                    enabled = !state.isDecodingImage,
+                    isLoading = state.isDecodingImage,
+                    contentDescription = stringResource(R.string.cd_import_image),
+                    modifier = Modifier.testTag(KardoTestTags.LIST_IMPORT_IMAGE_FAB)
+                )
+                KardoFloatingActionButton(
+                    onClick = { onAction(KardoListAction.OnAddClick) },
+                    contentDescription = stringResource(R.string.cd_add_barcode),
+                    modifier = Modifier.testTag(KardoTestTags.LIST_ADD_FAB)
+                )
+            }
         }
     ) { innerPadding ->
         if (!state.isLoading && state.items.isEmpty()) {
@@ -240,7 +307,7 @@ fun KardoListScreen(
                     start = spacing.xl + innerPadding.calculateStartPadding(layoutDirection),
                     end = spacing.xl + innerPadding.calculateEndPadding(layoutDirection),
                     top = spacing.lg + innerPadding.calculateTopPadding(),
-                    bottom = 88.dp + innerPadding.calculateBottomPadding()
+                    bottom = 224.dp + innerPadding.calculateBottomPadding()
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.lg)
             ) {
@@ -404,6 +471,21 @@ private fun KardoListPopulatedLightPreview() {
     KardoTheme(darkTheme = false) {
         KardoListScreen(
             state = KardoListState(items = SampleListItems, isLoading = false),
+            onAction = {}
+        )
+    }
+}
+
+@Preview(name = "Decoding Image Light", showBackground = true)
+@Composable
+private fun KardoListDecodingLightPreview() {
+    KardoTheme(darkTheme = false) {
+        KardoListScreen(
+            state = KardoListState(
+                items = SampleListItems,
+                isLoading = false,
+                isDecodingImage = true
+            ),
             onAction = {}
         )
     }
