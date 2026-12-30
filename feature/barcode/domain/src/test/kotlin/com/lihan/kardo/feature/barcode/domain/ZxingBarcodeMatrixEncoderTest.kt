@@ -41,4 +41,30 @@ class ZxingBarcodeMatrixEncoderTest {
         val emojiResult = encoder.encode("OP😀123", BarcodeFormat.CODE_128)
         assertThat(emojiResult).isEqualTo(Result.Error(BarcodeValidationError.INVALID_CODE128_CHAR))
     }
+
+    @Test
+    fun `encodes valid EAN_13 into exactly 95 modules`() {
+        val result = encoder.encode("4710088431233", BarcodeFormat.EAN_13)
+        assertThat(result).isInstanceOf<Result.Success<BooleanArray>>()
+        val bars = (result as Result.Success).data
+        assertThat(bars.size).isEqualTo(95)
+        assertThat(bars.any { it }).isTrue()
+        assertThat(bars.any { !it }).isTrue()
+    }
+
+    @Test
+    fun `rejects invalid EAN_13 check digit or wrong length`() {
+        assertThat(encoder.encode("4710088431234", BarcodeFormat.EAN_13))
+            .isEqualTo(Result.Error(BarcodeValidationError.INVALID_EAN13))
+        assertThat(encoder.encode("471008843123", BarcodeFormat.EAN_13))
+            .isEqualTo(Result.Error(BarcodeValidationError.INVALID_EAN13))
+    }
+
+    @Test
+    fun `encodes 13-digit EAN-13-like string as CODE_128 when explicitly requested`() {
+        val result = encoder.encode("4710088431233", BarcodeFormat.CODE_128)
+        assertThat(result).isInstanceOf<Result.Success<BooleanArray>>()
+        val bars = (result as Result.Success).data
+        assertThat(bars.size).isGreaterThan(10)
+    }
 }

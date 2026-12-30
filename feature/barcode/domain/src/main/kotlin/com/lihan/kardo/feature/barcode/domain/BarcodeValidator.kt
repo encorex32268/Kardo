@@ -16,17 +16,29 @@ object BarcodeValidator {
         return if (title.trim().isEmpty()) BarcodeValidationError.EMPTY_TITLE else null
     }
 
-    fun validateCode(rawCode: String): BarcodeValidationError? {
+    fun validateCode(
+        rawCode: String,
+        explicitFormat: BarcodeFormat? = null
+    ): BarcodeValidationError? {
         val trimmed = rawCode.trim()
         if (trimmed.isEmpty()) {
             return BarcodeValidationError.EMPTY_CODE
         }
 
-        return when (BarcodeTypeDetector.detectFormat(trimmed)) {
+        val targetFormat = explicitFormat ?: BarcodeTypeDetector.detectFormat(trimmed)
+        return when (targetFormat) {
             BarcodeFormat.CODE_39 -> {
                 val upper = trimmed.uppercase()
                 if (upper.any { it !in code39AllowedChars }) {
                     BarcodeValidationError.INVALID_CODE39_CHAR
+                } else {
+                    null
+                }
+            }
+
+            BarcodeFormat.EAN_13 -> {
+                if (!BarcodeTypeDetector.isValidEan13(trimmed)) {
+                    BarcodeValidationError.INVALID_EAN13
                 } else {
                     null
                 }

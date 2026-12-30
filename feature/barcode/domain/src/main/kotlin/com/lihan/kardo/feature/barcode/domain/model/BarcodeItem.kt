@@ -5,7 +5,8 @@ import com.lihan.kardo.feature.barcode.domain.BarcodeTypeDetector
 
 enum class BarcodeFormat {
     CODE_39,
-    CODE_128
+    CODE_128,
+    EAN_13
 }
 
 enum class BarcodeIconKey {
@@ -53,6 +54,7 @@ enum class BarcodeValidationError : Error {
     EMPTY_CODE,
     INVALID_CODE39_CHAR,
     INVALID_CODE128_CHAR,
+    INVALID_EAN13,
     ENCODING_FAILED
 }
 
@@ -63,11 +65,16 @@ data class BarcodeItem(
     val icon: BarcodeIconKey,
     val tone: BarcodeToneKey,
     val isSelectedForWidget: Boolean,
-    val createdAtEpochMillis: Long
+    val createdAtEpochMillis: Long,
+    /**
+     * 掃碼、截圖辨識或還原備份時明確記錄的原始條碼格式。
+     * 為 null 時表示依 [code] 內容自動偵測（使用者手動修改條碼內容時應重設為 null）。
+     */
+    val explicitFormat: BarcodeFormat? = null
 ) {
     val isCarrier: Boolean
         get() = BarcodeTypeDetector.isCarrier(code)
 
     val format: BarcodeFormat
-        get() = BarcodeTypeDetector.detectFormat(code)
+        get() = explicitFormat ?: BarcodeTypeDetector.detectFormat(code)
 }

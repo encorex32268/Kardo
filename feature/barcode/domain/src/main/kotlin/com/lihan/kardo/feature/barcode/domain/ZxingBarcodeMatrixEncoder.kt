@@ -3,6 +3,7 @@ package com.lihan.kardo.feature.barcode.domain
 import com.google.zxing.EncodeHintType
 import com.google.zxing.oned.Code128Writer
 import com.google.zxing.oned.Code39Writer
+import com.google.zxing.oned.EAN13Writer
 import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
@@ -12,12 +13,13 @@ class ZxingBarcodeMatrixEncoder : BarcodeMatrixEncoder {
 
     private val code39Writer = Code39Writer()
     private val code128Writer = Code128Writer()
+    private val ean13Writer = EAN13Writer()
 
     override fun encode(
         code: String,
         format: BarcodeFormat
     ): Result<BooleanArray, BarcodeValidationError> {
-        val validationError = BarcodeValidator.validateCode(code)
+        val validationError = BarcodeValidator.validateCode(code, format)
         if (validationError != null) {
             return Result.Error(validationError)
         }
@@ -37,6 +39,14 @@ class ZxingBarcodeMatrixEncoder : BarcodeMatrixEncoder {
                 BarcodeFormat.CODE_128 -> code128Writer.encode(
                     normalized,
                     ZxingBarcodeFormat.CODE_128,
+                    0,
+                    1,
+                    hints
+                )
+
+                BarcodeFormat.EAN_13 -> ean13Writer.encode(
+                    normalized,
+                    ZxingBarcodeFormat.EAN_13,
                     0,
                     1,
                     hints

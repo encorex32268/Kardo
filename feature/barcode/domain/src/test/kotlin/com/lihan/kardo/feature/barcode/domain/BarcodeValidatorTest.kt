@@ -3,6 +3,7 @@ package com.lihan.kardo.feature.barcode.domain
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeValidationError
 import kotlin.test.Test
 
@@ -42,5 +43,21 @@ class BarcodeValidatorTest {
         assertThat(BarcodeValidator.validateCode("會員123")).isEqualTo(BarcodeValidationError.INVALID_CODE128_CHAR)
         assertThat(BarcodeValidator.validateCode("OP😀123")).isEqualTo(BarcodeValidationError.INVALID_CODE128_CHAR)
         assertThat(BarcodeValidator.validateCode("OP\u0007123")).isEqualTo(BarcodeValidationError.INVALID_CODE128_CHAR)
+    }
+
+    @Test
+    fun `explicit EAN_13 validates check digit and strict ASCII length`() {
+        assertThat(BarcodeValidator.validateCode("4710088431233", BarcodeFormat.EAN_13)).isNull()
+        assertThat(BarcodeValidator.validateCode("4710088431234", BarcodeFormat.EAN_13))
+            .isEqualTo(BarcodeValidationError.INVALID_EAN13)
+        assertThat(BarcodeValidator.validateCode("471008843123", BarcodeFormat.EAN_13))
+            .isEqualTo(BarcodeValidationError.INVALID_EAN13)
+        assertThat(BarcodeValidator.validateCode("４７１００８８４３１２３３", BarcodeFormat.EAN_13))
+            .isEqualTo(BarcodeValidationError.INVALID_EAN13)
+    }
+
+    @Test
+    fun `explicit CODE_128 allows valid 13-digit numeric code without forcing EAN_13`() {
+        assertThat(BarcodeValidator.validateCode("4710088431233", BarcodeFormat.CODE_128)).isNull()
     }
 }
