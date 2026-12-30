@@ -3,8 +3,7 @@ package com.lihan.kardo.core.designsystem.modifier
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -26,14 +25,12 @@ fun Modifier.tactileBorderedSurface(
     borderColor: Color,
     borderWidth: Dp,
     shape: Shape
-): Modifier = drawBehind {
+): Modifier = drawWithCache {
     val outerOutline = shape.createOutline(size, layoutDirection, this)
-    drawOutline(outline = outerOutline, color = borderColor)
-
     val strokePx = borderWidth.toPx()
     val innerWidth = (size.width - strokePx * 2f).coerceAtLeast(0f)
     val innerHeight = (size.height - strokePx * 2f).coerceAtLeast(0f)
-    if (innerWidth > 0f && innerHeight > 0f) {
+    val innerOutline = if (innerWidth > 0f && innerHeight > 0f) {
         val innerSize = Size(innerWidth, innerHeight)
         val innerShape = if (shape is CornerBasedShape) {
             RoundedCornerShape(
@@ -45,9 +42,17 @@ fun Modifier.tactileBorderedSurface(
         } else {
             shape
         }
-        val innerOutline = innerShape.createOutline(innerSize, layoutDirection, this)
-        translate(left = strokePx, top = strokePx) {
-            drawOutline(outline = innerOutline, color = containerColor)
+        innerShape.createOutline(innerSize, layoutDirection, this)
+    } else {
+        null
+    }
+
+    onDrawBehind {
+        drawOutline(outline = outerOutline, color = borderColor)
+        if (innerOutline != null) {
+            translate(left = strokePx, top = strokePx) {
+                drawOutline(outline = innerOutline, color = containerColor)
+            }
         }
     }
 }
@@ -59,12 +64,19 @@ fun Modifier.tactileShadow(
     offset: Dp,
     shape: Shape,
     color: Color
-): Modifier = drawBehind {
+): Modifier = drawWithCache {
     val offsetPx = offset.toPx()
-    if (offsetPx > 0f) {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        translate(left = offsetPx, top = offsetPx) {
-            drawOutline(outline = outline, color = color)
+    val outline = if (offsetPx > 0f) {
+        shape.createOutline(size, layoutDirection, this)
+    } else {
+        null
+    }
+
+    onDrawBehind {
+        if (outline != null) {
+            translate(left = offsetPx, top = offsetPx) {
+                drawOutline(outline = outline, color = color)
+            }
         }
     }
 }
@@ -78,22 +90,34 @@ fun Modifier.dashedBorder(
     shape: Shape,
     dashLength: Dp = 6.dp,
     gapLength: Dp = 4.dp
-): Modifier = drawWithContent {
-    drawContent()
+): Modifier = drawWithCache {
     val strokeWidthPx = width.toPx()
-    if (strokeWidthPx > 0f) {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        drawOutline(
-            outline = outline,
-            color = color,
-            style = Stroke(
-                width = strokeWidthPx,
-                pathEffect = PathEffect.dashPathEffect(
-                    intervals = floatArrayOf(dashLength.toPx(), gapLength.toPx()),
-                    phase = 0f
-                )
+    val outline = if (strokeWidthPx > 0f) {
+        shape.createOutline(size, layoutDirection, this)
+    } else {
+        null
+    }
+    val stroke = if (strokeWidthPx > 0f) {
+        Stroke(
+            width = strokeWidthPx,
+            pathEffect = PathEffect.dashPathEffect(
+                intervals = floatArrayOf(dashLength.toPx(), gapLength.toPx()),
+                phase = 0f
             )
         )
+    } else {
+        null
+    }
+
+    onDrawWithContent {
+        drawContent()
+        if (outline != null && stroke != null) {
+            drawOutline(
+                outline = outline,
+                color = color,
+                style = stroke
+            )
+        }
     }
 }
 
@@ -113,12 +137,14 @@ fun Modifier.tactilePressEffect(
         translationX = translationXProvider().toPx()
         translationY = translationYProvider().toPx()
     }
-    .drawBehind {
-        val offsetPx = shadowOffsetProvider().toPx()
-        if (offsetPx > 0f) {
-            val outline = shape.createOutline(size, layoutDirection, this)
-            translate(left = offsetPx, top = offsetPx) {
-                drawOutline(outline = outline, color = shadowColor)
+    .drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        onDrawBehind {
+            val offsetPx = shadowOffsetProvider().toPx()
+            if (offsetPx > 0f) {
+                translate(left = offsetPx, top = offsetPx) {
+                    drawOutline(outline = outline, color = shadowColor)
+                }
             }
         }
     }

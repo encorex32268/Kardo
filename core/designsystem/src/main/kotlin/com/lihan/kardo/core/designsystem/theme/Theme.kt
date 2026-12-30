@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 
 private fun KardoColors.toLightColorScheme() = lightColorScheme(
     primary = accentPrimary,
@@ -109,10 +110,15 @@ fun KardoTheme(
 ) {
     val kardoColors = style.colorsFor(darkTheme)
     val kardoTypography = style.typography()
-    val materialColorScheme = if (darkTheme) {
-        kardoColors.toDarkColorScheme()
-    } else {
-        kardoColors.toLightColorScheme()
+    val materialColorScheme = remember(darkTheme, style) {
+        if (darkTheme) {
+            kardoColors.toDarkColorScheme()
+        } else {
+            kardoColors.toLightColorScheme()
+        }
+    }
+    val materialTypography = remember(style) {
+        kardoTypography.toMaterialTypography()
     }
 
     CompositionLocalProvider(
@@ -125,7 +131,7 @@ fun KardoTheme(
     ) {
         MaterialTheme(
             colorScheme = materialColorScheme,
-            typography = kardoTypography.toMaterialTypography(),
+            typography = materialTypography,
             content = content
         )
     }

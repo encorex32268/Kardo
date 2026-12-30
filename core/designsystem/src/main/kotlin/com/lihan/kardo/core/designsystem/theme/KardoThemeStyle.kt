@@ -64,33 +64,41 @@ enum class KardoThemeStyle(
     fun typography(): KardoTypography {
         return when (this) {
             Classic -> DefaultKardoTypography
-            RetroReceipt -> DefaultKardoTypography.themed(
-                displayFamily = SpaceMonoFontFamily,
-                monoFamily = SpaceMonoFontFamily,
-                maxDisplayWeight = FontWeight.Bold
-            )
-            PocketConsole -> DefaultKardoTypography.themed(
-                displayFamily = SpaceMonoFontFamily,
-                monoFamily = SpaceMonoFontFamily,
-                titleLetterSpacing = 0.08.em,
-                labelLetterSpacing = 0.04.em,
-                maxDisplayWeight = FontWeight.Bold
-            )
-            MatchaPaper -> DefaultKardoTypography.themed(
-                displayFamily = FontFamily.Serif,
-                monoFamily = FontFamily.Serif,
-                titleLetterSpacing = 0.02.em
-            )
-            CyberPop -> DefaultKardoTypography.themed(
-                displayFamily = OutfitFontFamily,
-                monoFamily = SpaceMonoFontFamily,
-                titleLetterSpacing = 0.10.em,
-                labelLetterSpacing = 0.05.em
-            )
+            RetroReceipt -> RetroReceiptTypography
+            PocketConsole -> PocketConsoleTypography
+            MatchaPaper -> MatchaPaperTypography
+            CyberPop -> CyberPopTypography
             BerrySoda -> DefaultKardoTypography
         }
     }
 }
+
+private val RetroReceiptTypography = DefaultKardoTypography.themed(
+    displayFamily = SpaceMonoFontFamily,
+    monoFamily = SpaceMonoFontFamily,
+    maxDisplayWeight = FontWeight.Bold
+)
+
+private val PocketConsoleTypography = DefaultKardoTypography.themed(
+    displayFamily = SpaceMonoFontFamily,
+    monoFamily = SpaceMonoFontFamily,
+    titleLetterSpacing = 0.08.em,
+    labelLetterSpacing = 0.04.em,
+    maxDisplayWeight = FontWeight.Bold
+)
+
+private val MatchaPaperTypography = DefaultKardoTypography.themed(
+    displayFamily = FontFamily.Serif,
+    monoFamily = FontFamily.Serif,
+    titleLetterSpacing = 0.02.em
+)
+
+private val CyberPopTypography = DefaultKardoTypography.themed(
+    displayFamily = OutfitFontFamily,
+    monoFamily = SpaceMonoFontFamily,
+    titleLetterSpacing = 0.10.em,
+    labelLetterSpacing = 0.05.em
+)
 
 private val RetroReceiptLightColors = LightKardoColors.copy(
     surfacePage = Color(0xFFEFECE6),

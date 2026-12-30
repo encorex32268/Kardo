@@ -37,6 +37,8 @@ import com.lihan.kardo.core.designsystem.modifier.tactilePressEffect
 import com.lihan.kardo.core.designsystem.theme.KardoCardTone
 import com.lihan.kardo.core.designsystem.theme.KardoTheme
 
+private val ColorPickerRows = KardoCardTone.entries.chunked(5)
+
 /**
  * 5 x 2 grid color picker displaying all 10 user-selectable [KardoCardTone] swatches.
  */
@@ -47,13 +49,12 @@ fun KardoColorPicker(
     modifier: Modifier = Modifier
 ) {
     val spacing = KardoTheme.spacing
-    val rows = KardoCardTone.entries.chunked(5)
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
-        rows.forEach { rowTones ->
+        ColorPickerRows.forEach { rowTones ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing.md)
