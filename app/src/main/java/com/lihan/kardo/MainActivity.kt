@@ -9,14 +9,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -57,9 +58,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val themeMode by themePreferencesRepository.observeThemeMode()
-                .collectAsState(initial = ThemeMode.SYSTEM)
+                .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val themePack by themePreferencesRepository.observeThemePack()
-                .collectAsState(initial = AppThemePack.CLASSIC)
+                .collectAsStateWithLifecycle(initialValue = AppThemePack.CLASSIC)
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -67,20 +68,27 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
 
-            DisposableEffect(darkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = if (darkTheme) {
-                        SystemBarStyle.dark(Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                    },
-                    navigationBarStyle = if (darkTheme) {
-                        SystemBarStyle.dark(Color.TRANSPARENT)
-                    } else {
-                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                    }
-                )
-                onDispose {}
+            val lastAppliedDarkTheme = remember {
+                object {
+                    var value: Boolean? = null
+                }
+            }
+            SideEffect {
+                if (lastAppliedDarkTheme.value != darkTheme) {
+                    lastAppliedDarkTheme.value = darkTheme
+                    enableEdgeToEdge(
+                        statusBarStyle = if (darkTheme) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (darkTheme) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        }
+                    )
+                }
             }
 
             KardoTheme(
@@ -89,27 +97,27 @@ class MainActivity : ComponentActivity() {
             ) {
                 val navController = rememberNavController()
 
-                LaunchedEffect(pendingDeepLink) {
-                    when (val deepLink = pendingDeepLink) {
-                        is KardoDeepLink.Barcode -> {
-                            navController.navigate(
-                                BarcodePreviewRoute(barcodeId = deepLink.barcodeId)
-                            ) {
-                                popUpTo<KardoHomeRoute> { inclusive = false }
-                                launchSingleTop = true
+                val deepLink = pendingDeepLink
+                if (deepLink != null) {
+                    LaunchedEffect(deepLink) {
+                        when (deepLink) {
+                            is KardoDeepLink.Barcode -> {
+                                navController.navigate(
+                                    BarcodePreviewRoute(barcodeId = deepLink.barcodeId)
+                                ) {
+                                    popUpTo<KardoHomeRoute> { inclusive = false }
+                                    launchSingleTop = true
+                                }
                             }
-                            pendingDeepLink = null
-                        }
 
-                        KardoDeepLink.List -> {
-                            navController.navigate(KardoListRoute) {
-                                popUpTo<KardoHomeRoute> { inclusive = false }
-                                launchSingleTop = true
+                            KardoDeepLink.List -> {
+                                navController.navigate(KardoListRoute) {
+                                    popUpTo<KardoHomeRoute> { inclusive = false }
+                                    launchSingleTop = true
+                                }
                             }
-                            pendingDeepLink = null
                         }
-
-                        null -> Unit
+                        pendingDeepLink = null
                     }
                 }
 
