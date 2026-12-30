@@ -49,6 +49,12 @@ object KardoIcons {
     val Lock: Painter
         @Composable get() = painterResource(R.drawable.ic_lock)
 
+    val ScanBarcode: Painter
+        @Composable get() = painterResource(R.drawable.ic_scan_barcode)
+
+    val PhotoLibrary: Painter
+        @Composable get() = painterResource(R.drawable.ic_photo_library)
+
     val AppMark: Painter
         @Composable get() = painterResource(R.drawable.ic_kardo_app_mark)
 

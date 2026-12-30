@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -236,6 +238,10 @@ fun KardoButton(
 fun KardoFloatingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: Painter = KardoIcons.Add,
+    containerColor: Color = KardoTheme.colors.accentPrimary,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
     contentDescription: String = stringResource(R.string.cd_add),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
@@ -243,21 +249,30 @@ fun KardoFloatingActionButton(
     val shapes = KardoTheme.shapes
     val borderWidth = KardoTheme.borderWidth
     val elevation = KardoTheme.elevation
+    val isInteractive = enabled && !isLoading
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val pressTranslation by animateDpAsState(
-        targetValue = if (isPressed) elevation.control else elevation.none,
+        targetValue = if (isInteractive && isPressed) elevation.control else elevation.none,
         animationSpec = tween(durationMillis = TACTILE_PRESS_DURATION_MS, easing = FastOutSlowInEasing),
         label = "kardo_fab_translation"
     )
     val shadowOffset by animateDpAsState(
-        targetValue = if (isPressed) elevation.control else elevation.card,
+        targetValue = if (isInteractive && !isPressed) elevation.card else elevation.none,
         animationSpec = tween(durationMillis = TACTILE_PRESS_DURATION_MS, easing = FastOutSlowInEasing),
         label = "kardo_fab_shadow"
     )
 
+    val resolvedContainerColor = if (isInteractive) containerColor else colors.surfaceDisabled
+    val resolvedBorderColor = if (isInteractive) colors.border else colors.borderDisabled
+    val resolvedContentColor = when {
+        !isInteractive -> colors.textMuted
+        containerColor == colors.surfaceElevated || containerColor == colors.surfaceCanvas -> colors.textPrimary
+        else -> colors.textOnCandy
+    }
+
     FloatingActionButton(
-        onClick = onClick,
+        onClick = { if (isInteractive) onClick() },
         modifier = modifier
             .size(54.dp)
             .tactilePressEffect(
@@ -267,14 +282,14 @@ fun KardoFloatingActionButton(
                 shadowColor = colors.shadow
             )
             .tactileBorderedSurface(
-                containerColor = colors.accentPrimary,
-                borderColor = colors.border,
+                containerColor = resolvedContainerColor,
+                borderColor = resolvedBorderColor,
                 borderWidth = borderWidth.default,
                 shape = shapes.lg
             ),
         shape = shapes.lg,
         containerColor = Color.Transparent,
-        contentColor = colors.textOnCandy,
+        contentColor = resolvedContentColor,
         elevation = FloatingActionButtonDefaults.elevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
@@ -283,12 +298,20 @@ fun KardoFloatingActionButton(
         ),
         interactionSource = interactionSource
     ) {
-        Icon(
-            painter = KardoIcons.Add,
-            contentDescription = contentDescription,
-            tint = colors.textOnCandy,
-            modifier = Modifier.size(26.dp)
-        )
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.5.dp,
+                color = colors.textSecondary
+            )
+        } else {
+            Icon(
+                painter = icon,
+                contentDescription = contentDescription,
+                tint = resolvedContentColor,
+                modifier = Modifier.size(26.dp)
+            )
+        }
     }
 }
 
