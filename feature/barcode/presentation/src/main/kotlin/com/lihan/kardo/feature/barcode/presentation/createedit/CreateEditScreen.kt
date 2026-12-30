@@ -290,7 +290,8 @@ fun CreateEditScreen(
                 ) {
                     items(
                         items = orderedIcons,
-                        key = { it.name }
+                        key = { it.name },
+                        contentType = { "icon_slot" }
                     ) { icon ->
                         val iconLabel = stringResource(icon.labelRes)
                         Box(

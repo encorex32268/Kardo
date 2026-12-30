@@ -81,7 +81,8 @@ internal fun ScannedBarcodeCandidatePickerContent(
         ) {
             items(
                 items = candidates,
-                key = { "${it.format.name}:${it.rawValue}" }
+                key = { "${it.format.name}:${it.rawValue}" },
+                contentType = { "barcode_candidate" }
             ) { candidate ->
                 KardoCard(
                     variant = KardoCardVariant.ListItem,

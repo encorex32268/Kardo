@@ -313,7 +313,8 @@ fun KardoListScreen(
             ) {
                 items(
                     items = state.items,
-                    key = { it.id }
+                    key = { it.id },
+                    contentType = { "barcode_item" }
                 ) { item ->
                     KardoListRow(
                         item = item,

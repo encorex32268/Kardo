@@ -1,7 +1,6 @@
 package com.lihan.kardo.feature.barcode.presentation.component
 
 import android.content.res.Configuration
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,43 +51,55 @@ fun BarcodeCanvas(
     val barColor = KardoTheme.colors.textBarcode
     val backgroundColor = KardoTheme.colors.surfaceBarcode
 
-    Canvas(
+    Spacer(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-    ) {
-        drawRect(color = backgroundColor)
-        if (modules.isEmpty()) return@Canvas
-
-        val totalModules = modules.size + BARCODE_QUIET_ZONE_MODULES * 2
-        val targetWidthPx = minOf(
-            size.width,
-            BARCODE_MAX_WIDTH.toPx(),
-            totalModules * BARCODE_MAX_MODULE_WIDTH.toPx()
-        )
-        val moduleWidth = targetWidthPx / totalModules.toFloat()
-        val startOffsetX = (size.width - targetWidthPx) / 2f
-        var index = 0
-        while (index < modules.size) {
-            if (modules[index]) {
-                val start = index
-                while (index < modules.size && modules[index]) {
-                    index++
+            .drawWithCache {
+                val barPath = if (modules.isEmpty()) {
+                    null
+                } else {
+                    val totalModules = modules.size + BARCODE_QUIET_ZONE_MODULES * 2
+                    val targetWidthPx = minOf(
+                        size.width,
+                        BARCODE_MAX_WIDTH.toPx(),
+                        totalModules * BARCODE_MAX_MODULE_WIDTH.toPx()
+                    )
+                    val moduleWidth = targetWidthPx / totalModules.toFloat()
+                    val startOffsetX = (size.width - targetWidthPx) / 2f
+                    Path().apply {
+                        var index = 0
+                        while (index < modules.size) {
+                            if (modules[index]) {
+                                val start = index
+                                while (index < modules.size && modules[index]) {
+                                    index++
+                                }
+                                val runLength = index - start
+                                val left = startOffsetX + (BARCODE_QUIET_ZONE_MODULES + start) * moduleWidth
+                                addRect(
+                                    Rect(
+                                        left = left,
+                                        top = 0f,
+                                        right = left + runLength * moduleWidth + 0.5f,
+                                        bottom = size.height
+                                    )
+                                )
+                            } else {
+                                index++
+                            }
+                        }
+                    }
                 }
-                val runLength = index - start
-                drawRect(
-                    color = barColor,
-                    topLeft = Offset(
-                        x = startOffsetX + (BARCODE_QUIET_ZONE_MODULES + start) * moduleWidth,
-                        y = 0f
-                    ),
-                    size = Size(width = runLength * moduleWidth + 0.5f, height = size.height)
-                )
-            } else {
-                index++
+
+                onDrawBehind {
+                    drawRect(color = backgroundColor)
+                    if (barPath != null) {
+                        drawPath(path = barPath, color = barColor)
+                    }
+                }
             }
-        }
-    }
+    )
 }
 
 /**

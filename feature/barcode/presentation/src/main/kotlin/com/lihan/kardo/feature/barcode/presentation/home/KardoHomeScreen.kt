@@ -120,6 +120,7 @@ fun KardoHomeScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val activeSlot = state.activeSlot
+                    val activeSlotId = activeSlot?.id
                     if (activeSlot != null) {
                         BarcodeDisplayCard(
                             title = activeSlot.title,
@@ -168,13 +169,14 @@ fun KardoHomeScreen(
                         ) {
                             items(
                                 items = state.slots,
-                                key = { it.id }
+                                key = { it.id },
+                                contentType = { "keytag_slot" }
                             ) { slot ->
                                 KardoKeytagSlot(
                                     icon = slot.icon,
                                     tone = slot.tone,
                                     label = slot.title,
-                                    isSelected = slot.id == state.activeSlot?.id,
+                                    isSelected = slot.id == activeSlotId,
                                     onClick = { onAction(KardoHomeAction.OnSelectSlot(slot.id)) }
                                 )
                             }
