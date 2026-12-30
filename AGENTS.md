@@ -120,6 +120,12 @@
    - **修 Bug 採 TDD**：修復 Bug 時，先撰寫能重現問題的失敗測試（Red），再修改產品碼使其通過（Green）。
    - **新功能補測試**：純邏輯／Domain／ViewModel 優先以規格驅動（可採 TDD）補齊單元測試；UI 流程於畫面穩定後補齊 E2E 測試。
 4. **文件同步維護**：當產品需求或設計決策演進時，應同步更新 `KardoSpec.md`、`openspec/` 與 `design/tactile-pop/`，維持單一真實來源（Single Source of Truth）。
+5. **Release / R8 Full Mode 防禦檢查（新增 SDK／反射元件必檢）**：
+   - Debug 建置關閉 R8，**Debug 測試通過不代表 Release 不會閃退**；Release 啟用 `isMinifyEnabled = true`（R8 Full Mode），舊版套件的無 body `-keep class * implements/extends ...` consumer 規則不會保留無參數建構子 `<init>()`（已知案例：`WorkManager InputMerger`、`Glance ActionCallback`、`firebase-components ComponentRegistrar` / ML Kit）。
+   - 凡新增或升級涉及反射、自動探索（`ContentProvider` / `Service` / `ComponentDiscovery`）、WorkManager、Glance、Firebase / ML Kit、GMS SDK 或序列化路由的依賴，發布前必須：
+     1. 執行 `./gradlew :app:assembleRelease`，檢查 `app/build/outputs/mapping/release/configuration.txt` 是否有缺少 `{ <init>(); }` 的 consumer `-keep class` 規則，並於 `app/proguard-rules.pro` 補上明確建構子 keep 規則。
+     2. 檢查 `app/build/outputs/mapping/release/seeds.txt` 與 `mapping.txt`，確認關鍵反射類別保留 `<init>()`。
+     3. 以簽章後的 Release APK 安裝到模擬器或實機走過受影響流程，並確認 `adb logcat` 無 `FATAL EXCEPTION`、`ComponentDiscovery` 或 `NoSuchMethodException` 警告。
 
 ### 程式碼組織與可讀性規範 (Code Organization & Readability)
 適用於所有層級（`domain`、`data`、`presentation`、`widget`）：
