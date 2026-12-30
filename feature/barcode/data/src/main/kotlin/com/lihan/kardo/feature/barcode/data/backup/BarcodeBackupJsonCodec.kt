@@ -4,6 +4,7 @@ import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.feature.barcode.domain.BarcodeTypeDetector
 import com.lihan.kardo.feature.barcode.domain.BarcodeValidator
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
@@ -41,7 +42,8 @@ class BarcodeBackupJsonCodec {
                     iconKey = item.icon.name,
                     toneKey = item.tone.name,
                     isSelectedForWidget = item.isSelectedForWidget,
-                    createdAtEpochMillis = item.createdAtEpochMillis
+                    createdAtEpochMillis = item.createdAtEpochMillis,
+                    formatKey = item.explicitFormat?.name
                 )
             }
         )
@@ -81,9 +83,30 @@ class BarcodeBackupJsonCodec {
         for (dto in rawBarcodes) {
             val title = dto.title.trim()
             val trimmedCode = dto.code.trim()
-            val isTitleValid = BarcodeValidator.validateTitle(title) == null
-            val isCodeValid = BarcodeValidator.validateCode(trimmedCode) == null
-            if (!isTitleValid || !isCodeValid) {
+            if (BarcodeValidator.validateTitle(title) != null) {
+                skippedInvalidCount++
+                continue
+            }
+
+            val parsedExplicitFormat = dto.formatKey?.let { key ->
+                BarcodeFormat.entries.firstOrNull { it.name == key }
+            }
+            val resolvedExplicitFormat: BarcodeFormat?
+            val isCodeValid: Boolean
+            if (parsedExplicitFormat != null) {
+                if (BarcodeValidator.validateCode(trimmedCode, parsedExplicitFormat) == null) {
+                    resolvedExplicitFormat = parsedExplicitFormat
+                    isCodeValid = true
+                } else {
+                    resolvedExplicitFormat = null
+                    isCodeValid = BarcodeValidator.validateCode(trimmedCode, null) == null
+                }
+            } else {
+                resolvedExplicitFormat = null
+                isCodeValid = BarcodeValidator.validateCode(trimmedCode, null) == null
+            }
+
+            if (!isCodeValid) {
                 skippedInvalidCount++
                 continue
             }
@@ -107,7 +130,8 @@ class BarcodeBackupJsonCodec {
                 icon = icon,
                 tone = tone,
                 isSelectedForWidget = dto.isSelectedForWidget,
-                createdAtEpochMillis = resolvedCreatedAt
+                createdAtEpochMillis = resolvedCreatedAt,
+                explicitFormat = resolvedExplicitFormat
             )
         }
 

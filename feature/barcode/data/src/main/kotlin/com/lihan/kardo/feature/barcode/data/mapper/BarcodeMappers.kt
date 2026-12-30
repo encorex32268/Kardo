@@ -1,6 +1,7 @@
 package com.lihan.kardo.feature.barcode.data.mapper
 
 import com.lihan.kardo.core.database.entity.BarcodeEntity
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
@@ -13,7 +14,10 @@ fun BarcodeEntity.toDomain(): BarcodeItem {
         icon = BarcodeIconKey.entries.firstOrNull { it.name == iconKey } ?: BarcodeIconKey.INVOICE,
         tone = BarcodeToneKey.entries.firstOrNull { it.name == toneKey } ?: BarcodeToneKey.YELLOW,
         isSelectedForWidget = isSelectedForWidget,
-        createdAtEpochMillis = createdAtEpochMillis
+        createdAtEpochMillis = createdAtEpochMillis,
+        explicitFormat = formatKey?.let { key ->
+            BarcodeFormat.entries.firstOrNull { it.name == key }
+        }
     )
 }
 
@@ -25,6 +29,7 @@ fun BarcodeItem.toEntity(): BarcodeEntity {
         iconKey = icon.name,
         toneKey = tone.name,
         isSelectedForWidget = isSelectedForWidget,
-        createdAtEpochMillis = createdAtEpochMillis
+        createdAtEpochMillis = createdAtEpochMillis,
+        formatKey = explicitFormat?.name
     )
 }

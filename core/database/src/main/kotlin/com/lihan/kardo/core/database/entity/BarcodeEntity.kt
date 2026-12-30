@@ -12,5 +12,6 @@ data class BarcodeEntity(
     val iconKey: String,
     val toneKey: String,
     val isSelectedForWidget: Boolean,
-    val createdAtEpochMillis: Long
+    val createdAtEpochMillis: Long,
+    val formatKey: String? = null
 )

@@ -7,7 +7,7 @@ import com.lihan.kardo.core.database.entity.BarcodeEntity
 
 @Database(
     entities = [BarcodeEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class KardoDatabase : RoomDatabase() {

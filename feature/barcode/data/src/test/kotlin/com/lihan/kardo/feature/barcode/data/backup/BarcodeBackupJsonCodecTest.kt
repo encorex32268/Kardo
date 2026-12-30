@@ -6,8 +6,10 @@ import assertk.assertions.doesNotContain
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import com.lihan.kardo.core.domain.Result
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeBackupError
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
@@ -164,6 +166,88 @@ class BarcodeBackupJsonCodecTest {
             assertThat(codec.decode(rawJson, nowEpochMillis = 1L))
                 .isEqualTo(Result.Error(BarcodeBackupError.UNSUPPORTED_SCHEMA_VERSION))
         }
+    }
+
+    @Test
+    fun `decode preserves explicit formatKey, falls back unknown formatKey, and retries auto-detect on mismatch`() {
+        val rawJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMillis": 200,
+              "barcodes": [
+                {
+                  "id": "old-no-format",
+                  "title": "舊備份",
+                  "code": "4710088431233",
+                  "iconKey": "STORE",
+                  "toneKey": "YELLOW",
+                  "isSelectedForWidget": true,
+                  "createdAtEpochMillis": 1
+                },
+                {
+                  "id": "locked-code128",
+                  "title": "13碼Code128",
+                  "code": "4710088431233",
+                  "iconKey": "STORE",
+                  "toneKey": "SKY",
+                  "isSelectedForWidget": true,
+                  "createdAtEpochMillis": 2,
+                  "formatKey": "CODE_128"
+                },
+                {
+                  "id": "unknown-format",
+                  "title": "未知格式",
+                  "code": "4710088431233",
+                  "iconKey": "STORE",
+                  "toneKey": "MINT",
+                  "isSelectedForWidget": false,
+                  "createdAtEpochMillis": 3,
+                  "formatKey": "QR_CODE"
+                },
+                {
+                  "id": "mismatched-ean13",
+                  "title": "格式不符保留",
+                  "code": "1234567890",
+                  "iconKey": "STORE",
+                  "toneKey": "CORAL",
+                  "isSelectedForWidget": false,
+                  "createdAtEpochMillis": 4,
+                  "formatKey": "EAN_13"
+                },
+                {
+                  "id": "still-invalid",
+                  "title": "中文無效",
+                  "code": "會員123",
+                  "iconKey": "STORE",
+                  "toneKey": "PEACH",
+                  "isSelectedForWidget": false,
+                  "createdAtEpochMillis": 5,
+                  "formatKey": "EAN_13"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val result = codec.decode(rawJson, nowEpochMillis = 999L)
+        assertThat(result).isInstanceOf(Result.Success::class)
+        val batch = (result as Result.Success).data
+        assertThat(batch.skippedInvalidCount).isEqualTo(1)
+        assertThat(batch.validItems).hasSize(4)
+
+        val oldItem = batch.validItems[0]
+        assertThat(oldItem.explicitFormat).isNull()
+        assertThat(oldItem.format).isEqualTo(BarcodeFormat.EAN_13)
+
+        val lockedItem = batch.validItems[1]
+        assertThat(lockedItem.explicitFormat).isEqualTo(BarcodeFormat.CODE_128)
+        assertThat(lockedItem.format).isEqualTo(BarcodeFormat.CODE_128)
+
+        val unknownFormatItem = batch.validItems[2]
+        assertThat(unknownFormatItem.explicitFormat).isNull()
+
+        val mismatchedItem = batch.validItems[3]
+        assertThat(mismatchedItem.explicitFormat).isNull()
+        assertThat(mismatchedItem.format).isEqualTo(BarcodeFormat.CODE_128)
     }
 
     private fun <T> assertk.Assert<List<T>>.containsExactlyEquivalentTo(expected: List<T>) {
