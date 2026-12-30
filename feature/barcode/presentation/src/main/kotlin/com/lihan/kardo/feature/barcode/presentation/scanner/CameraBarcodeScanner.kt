@@ -12,19 +12,23 @@ import com.lihan.kardo.feature.barcode.domain.model.ScannedBarcodeCandidate
 /**
  * 封裝 Google Code Scanner（免 `CAMERA` 權限），限定掃描 `CODE_39`、`CODE_128` 與 `EAN_13`。
  */
-class CameraBarcodeScanner(context: Context) {
+class CameraBarcodeScanner(
+    private val context: Context
+) {
 
-    private val scanner = GmsBarcodeScanning.getClient(
-        context,
-        GmsBarcodeScannerOptions.Builder()
-            .setBarcodeFormats(
-                Barcode.FORMAT_CODE_39,
-                Barcode.FORMAT_CODE_128,
-                Barcode.FORMAT_EAN_13
-            )
-            .enableAutoZoom()
-            .build()
-    )
+    private val scanner by lazy {
+        GmsBarcodeScanning.getClient(
+            context,
+            GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(
+                    Barcode.FORMAT_CODE_39,
+                    Barcode.FORMAT_CODE_128,
+                    Barcode.FORMAT_EAN_13
+                )
+                .enableAutoZoom()
+                .build()
+        )
+    }
 
     fun startScan(
         onSuccess: (ScannedBarcodeCandidate) -> Unit,

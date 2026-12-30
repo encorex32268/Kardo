@@ -11,3 +11,9 @@
 
 # Keep GlanceAppWidget subclass names stable across releases for GlanceAppWidgetManager DataStore keys
 -keepnames class * extends androidx.glance.appwidget.GlanceAppWidget
+
+# Keep zero-argument constructors of Firebase / ML Kit ComponentRegistrar implementations
+# (com.google.firebase:firebase-components:16.1.0 consumer rule omits <init>() under R8 full mode)
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
