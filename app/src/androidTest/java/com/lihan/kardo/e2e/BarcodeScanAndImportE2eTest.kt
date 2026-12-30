@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -88,7 +87,6 @@ class BarcodeScanAndImportE2eTest : KardoE2eTestBase() {
             composeRule.onAllNodesWithText(ean13Code).onFirst().assertIsDisplayed()
 
             enterTextInField(KardoTestTags.CREATE_TITLE_FIELD, title)
-            Espresso.closeSoftKeyboard()
             composeRule.onNodeWithTag(KardoTestTags.CREATE_SAVE_BUTTON).performClick()
 
             waitForTag(KardoTestTags.listItem(ean13Code))
@@ -151,9 +149,10 @@ class BarcodeScanAndImportE2eTest : KardoE2eTestBase() {
 
             enterTextInField(KardoTestTags.CREATE_TITLE_FIELD, title)
             enterTextInField(KardoTestTags.CREATE_CODE_FIELD, existingCode)
-            Espresso.closeSoftKeyboard()
 
-            composeRule.onNodeWithTag(KardoTestTags.CREATE_SCAN_BUTTON).assertIsDisplayed()
+            composeRule.onNodeWithTag(KardoTestTags.CREATE_SCAN_BUTTON)
+                .performScrollTo()
+                .assertIsDisplayed()
             composeRule.onNodeWithTag(KardoTestTags.CREATE_IMPORT_IMAGE_BUTTON)
                 .performScrollTo()
                 .assertIsDisplayed()
