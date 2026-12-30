@@ -7,6 +7,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.lihan.kardo.feature.barcode.domain.model.BarcodeFormat
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeIconKey
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeItem
 import com.lihan.kardo.feature.barcode.domain.model.BarcodeToneKey
@@ -230,6 +231,27 @@ class WidgetStateResolverTest {
         assertThat(resolved.totalPages).isEqualTo(0)
         assertThat(resolved.hasPrevPage).isFalse()
         assertThat(resolved.hasNextPage).isFalse()
+    }
+
+    @Test
+    fun `resolved activeItem preserves explicitFormat for 13-digit CODE_128 card`() {
+        val item = BarcodeItem(
+            id = "ean-collision",
+            title = "13碼 Code 128 會員",
+            code = "4710088431233",
+            icon = BarcodeIconKey.STORE,
+            tone = BarcodeToneKey.YELLOW,
+            isSelectedForWidget = true,
+            createdAtEpochMillis = 1000L,
+            explicitFormat = BarcodeFormat.CODE_128
+        )
+        val resolved = WidgetStateResolver.resolve(
+            items = listOf(item),
+            savedSelectedId = "ean-collision",
+            savedPageIndex = 0,
+            maxVisibleSlots = 4
+        )
+        assertThat(resolved.activeItem?.format).isEqualTo(BarcodeFormat.CODE_128)
     }
 
     @Test

@@ -41,4 +41,21 @@ class BarcodeBitmapRendererTest {
         assertThat(spec!!.widthPx).isLessThanOrEqualTo(960)
         assertThat(spec.estimatedBytes).isLessThanOrEqualTo(50_000L)
     }
+
+    @Test
+    fun `95-module EAN_13 barcode renders within width and RGB_565 memory cap`() {
+        val renderWidthDp = WidgetBitmapUtils.calculateBarcodeRenderWidthDp(moduleCount = 95)
+        val density = 3f
+        val maxCapBytes = WidgetBitmapUtils.calculateMemoryCapBytes(widthPx = 1080, heightPx = 2400)
+        val spec = WidgetBitmapUtils.calculateBarcodeBitmapSpec(
+            moduleCount = 95,
+            targetWidthPx = (renderWidthDp * density).toInt(),
+            targetHeightPx = (72 * density).toInt(),
+            maxMemoryCapBytes = maxCapBytes,
+            distinctImageCount = 1
+        )
+
+        assertThat(spec).isNotNull()
+        assertThat(spec!!.estimatedBytes).isLessThanOrEqualTo(maxCapBytes)
+    }
 }
